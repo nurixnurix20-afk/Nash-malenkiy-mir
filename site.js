@@ -61,21 +61,34 @@ $$("#samples button").forEach(
       $("sample").innerHTML = postcard(samples[i][3]);
     }),
 );
-actors.decode().then(() => $("samples").firstElementChild.click());
+$("samples").firstElementChild.click();
 function freshGift() {
   const today = new Date();
-  const date = new Date(today - today.getTimezoneOffset()*60000).toISOString().slice(0,10);
+  const date = new Date(today - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const notes = [
-    ["Рядом с тобой","Знаешь, какой момент дня я люблю? Когда мы снова рядом и можно рассказать, как всё прошло."],
-    ["Улыбка","Иногда мне достаточно вспомнить твою улыбку, чтобы день стал теплее."],
-    ["Наше лето","Хочу однажды собрать сумку, взять тебя за руку и уехать вдвоём к морю."],
-    ["Ещё пять минут","Люблю эти пять минут, когда чай уже закончился, а разговор всё ещё хочется продолжать."],
-    ["Спасибо","Спасибо за мелочи, которые ты делаешь для меня. Я замечаю их, даже когда забываю сказать об этом."],
-    ["Вместе","Когда день не задался, давай напомним друг другу, что мы одна команда."],
-    ["Тихий вечер","За окном может быть сколько угодно снега. Мне тепло, когда мы вместе."],
-    ["Моя дуа","Прошу Аллаха беречь наш дом и умножать любовь и милость между нами."]
+    [
+      "Рядом с тобой",
+      "Знаешь, какой момент дня я люблю? Когда мы снова рядом и можно рассказать, как всё прошло.",
+    ],
+    ["Улыбка", "Иногда мне достаточно вспомнить твою улыбку, чтобы день стал теплее."],
+    ["Наше лето", "Хочу однажды собрать сумку, взять тебя за руку и уехать вдвоём к морю."],
+    ["Ещё пять минут", "Люблю эти пять минут, когда чай уже закончился, а разговор всё ещё хочется продолжать."],
+    [
+      "Спасибо",
+      "Спасибо за мелочи, которые ты делаешь для меня. Я замечаю их, даже когда забываю сказать об этом.",
+    ],
+    ["Вместе", "Когда день не задался, давай напомним друг другу, что мы одна команда."],
+    ["Тихий вечер", "За окном может быть сколько угодно снега. Мне тепло, когда мы вместе."],
+    ["Моя дуа", "Прошу Аллаха беречь наш дом и умножать любовь и милость между нами."],
   ];
-  return {husband:"",wife:"",to:"wife",letter:"",memories:notes.map(([title,caption],card)=>({title,caption,date,card}))};
+  return {
+    look: Couple.initial(),
+    husband: "",
+    wife: "",
+    to: "wife",
+    letter: "",
+    memories: notes.map(([title, caption], card) => ({ title, caption, date, card })),
+  };
 }
 const draft = freshGift();
 let slot = 0;
@@ -95,7 +108,6 @@ function prepare() {
   });
   $("recipient").value = draft.to;
   $("recipient").onchange = () => {
-    const current = draft.to;
     draft.to = $("recipient").value;
     if ($("letter").value === window.story.letter || $("letter").value === defaultLetter) {
       defaultLetter = defaultLetterFor(draft);
@@ -124,13 +136,17 @@ function prepare() {
   selectSlot(0);
 }
 function defaultLetterFor(d) {
-  const [to,from] = d.to === "wife" ? [d.wife,d.husband] : [d.husband,d.wife];
-  return (to ? to + ", спасибо" : "Спасибо") + " за то, что мы вместе. Мне хочется и через много лет искать твою руку на прогулке. Пусть Аллах хранит нашу семью.\n\nЛюблю тебя" + (from ? ". " + from : ".");
+  const [to, from] = d.to === "wife" ? [d.wife, d.husband] : [d.husband, d.wife];
+  return (
+    (to ? to + ", спасибо" : "Спасибо") +
+    " за то, что мы вместе. Мне хочется и через много лет искать твою руку на прогулке. Пусть Аллах хранит нашу семью.\n\nЛюблю тебя" +
+    (from ? ". " + from : ".")
+  );
 }
-let defaultLetter = draft.letter = defaultLetterFor(draft);
+let defaultLetter = (draft.letter = defaultLetterFor(draft));
 function selectSlot(i) {
   slot = i;
-  $("counter").textContent = "Открытка " + (i+1) + " из 8";
+  $("counter").textContent = "Открытка " + (i + 1) + " из 8";
   $$("#slots button").forEach((b, n) => {
     b.classList.toggle("active", i === n);
     b.setAttribute("aria-pressed", i === n);
@@ -152,7 +168,8 @@ function preview() {
   if (m.audio) $("preview").querySelector("audio").src = m.audio;
   $("clearMedia").hidden = !m.photo;
   $("eraseVoice").hidden = !m.audio;
-  $("record").textContent = m.audio ? "Перезаписать" : "Записать голос";
+  if (!$("record").classList.contains("live"))
+    $("record").textContent = m.audio ? "Перезаписать" : "Записать голос";
 }
 $("clearMedia").onclick = () => {
   const m = draft.memories[slot];
@@ -196,36 +213,20 @@ for (const id of ["photo", "voice"])
     }
   };
 function check() {
-  for (const id of ["husband", "wife", "letter"]) {
-    if (!$(id).value.trim()) {
-      $(id).value = "";
-      $(id).reportValidity();
-      return false;
-    }
-  }
-  const missing = draft.memories.findIndex((m) => !m.date || m.date.length !== 10 || !m.caption.trim() || !m.title.trim());
-  if (missing >= 0) {
-    $("cardsEditor").open = true;
-    selectSlot(missing);
-    $("headline").focus();
-    $("error").textContent = "Заполните дату, заголовок и подпись.";
+  if (mediaBusy || !validNames() || !validCards()) return false;
+  if (!draft.letter.trim()) {
+    $("letter").value = "";
+    $("letter").reportValidity();
     return false;
   }
   return $("form").reportValidity();
 }
-$$("[data-edit]").forEach(
-  (b) =>
-    (b.onclick = () => {
-      editor.showModal();
-      editor.scrollTop = 0;
-      preview();
-    }),
-);
+$$("[data-edit]").forEach((b) => (b.onclick = () => openWizard()));
 $("edClose").onclick = () => editor.close();
 $("test").onclick = () => {
   if (check()) {
     editor.close();
-    startGame(draft);
+    presentGift(draft, true);
   }
 };
 prepare();
@@ -234,7 +235,7 @@ async function exportGift() {
   if (!window.template)
     await new Promise((ok, no) => {
       const s = document.createElement("script");
-      s.src = "gift-template.js";
+      s.src = "gift-template.js?v=2.0";
       s.onload = ok;
       s.onerror = no;
       document.body.append(s);
@@ -257,6 +258,7 @@ async function exportGift() {
 }
 $("form").onsubmit = async (e) => {
   e.preventDefault();
+  if (stepIndex < 3) return advance();
   if (!check()) return;
   $("feedback").textContent = "Собираем подарок…";
   $("save").disabled = true;

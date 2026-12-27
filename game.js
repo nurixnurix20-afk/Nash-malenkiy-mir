@@ -5,8 +5,7 @@ const pic = (name) => {
   im.src = asset(name);
   return im;
 };
-const actors = pic("walk.png"),
-  sprites = pic("items.png");
+const sprites = pic("items.png");
 const phoneHome = pic("mobile-home.webp");
 const scenes = ["0", "1", "2", "3", "garden", "home"].map((n) => pic(n + ".webp"));
 const seasons = ["Весна", "Лето", "Осень", "Зима"],
@@ -104,6 +103,16 @@ function sunset(t) {
       rect(sky, w * (0.27 + (a - 0.5) * 0.24), h * (0.71 + d * 0.09), 1 + b * 4, 1, "#fffddb");
     }
   });
+  // Pink petals drift around the edges of the title, leaving the lettering clear.
+  for (let i = 0; i < 15; i++) {
+    const [a, b, d, f] = dots[i];
+    const y = ((b + t * (0.034 + 0.032 * d)) % 1) * h;
+    const x = (i % 2 ? 0.91 : 0.09) * w + (a - 0.5) * w * 0.15 + Math.sin(1.7 * t + f * 12) * w * 0.034;
+    sky.globalAlpha = 0.54 + 0.25 * Math.sin(t + f);
+    const k = 1 + Math.abs(Math.cos(t * 2 + f * 10)) * 2;
+    rect(sky, x, y, k, 1, "#ff9b9e");
+    rect(sky, x + 1, y - 1, k * 0.6, 1, "#fff4cd");
+  }
   sky.globalAlpha = 1;
 }
 let sound = false,
@@ -156,14 +165,8 @@ $$("[data-sound]").forEach(
       ac?.resume();
     }),
 );
-function person(c, x, y, kind = 0, step = 0, scale = 1, dir = 1, frame = 0) {
-  if (!actors.naturalWidth) return;
-  const size = 40 * scale;
-  c.save();
-  c.translate(Math.round(x), Math.round(y));
-  c.scale(dir, 1);
-  c.drawImage(actors, frame * 200, kind * 200, 200, 200, -size * 0.5, -size * 0.93, size, size);
-  c.restore();
+function person(c, x, y, kind = 0, step = 0, scale = 1) {
+  Couple.draw(c, x, y, 40 * scale, !!kind, kind ? -1 : 1, data.look, step, false, 0, false);
 }
 const world = $("world"),
   ctx = world.getContext("2d", { alpha: false }),
@@ -194,15 +197,20 @@ function fitWorld() {
   const scale = Math.min(1.5, 1600 / innerWidth, 1200 / innerHeight);
   world.width = Math.round(world.clientWidth * scale);
   world.height = Math.round(world.clientHeight * scale);
+  if (panel.open) drawWorld(reduceMotion ? 1 : performance.now() * 0.001);
 }
 window.addEventListener("resize", fitWorld);
 fitWorld();
-let previous = 0;
+let previous = 0,
+  lastBackdrop = 0;
 function frame(now) {
   const dt = clamp((now - previous) / 1000, 0, 0.05);
   if (state.active) {
     updateMovement(dt, now);
-    drawWorld(reduceMotion ? 1 : now * 0.001);
+    if (!panel.open || !previous || now - lastBackdrop > 120) {
+      drawWorld(reduceMotion ? 1 : now * 0.001);
+      lastBackdrop = now;
+    }
   } else if (!reduceMotion && cover.getBoundingClientRect().bottom >= 0 && now - previous >= 32)
     sunset(now * 0.001);
   else if (now - previous < 32) {
@@ -267,17 +275,7 @@ function drawWorld(t) {
     const a = sc === 1 && start === 0 && depth < 1 ? 0 : Math.round(top + start * H),
       b = end === 1 && depth > 1 ? h : Math.round(top + end * H),
       x = -offset * depth;
-    c.drawImage(
-      im,
-      0,
-      start * im.height,
-      im.width,
-      (end - start) * im.height,
-      x,
-      a,
-      w + (W - w) * depth,
-      b - a,
-    );
+    c.drawImage(im, 0, start * im.height, im.width, (end - start) * im.height, x, a, w + (W - w) * depth, b - a);
   };
   span(0, 1, 1);
   if (sc < 4) {
@@ -479,24 +477,14 @@ function drawWorld(t) {
     c.globalAlpha = 1;
   }
   const x = clamp(state.pos * W - offset, size * 0.555, w - size * 0.555);
-  const step = state.walkPhase,
-    walk = state.walking;
-  for (let j = 0; j < 2; j++) {
-    const X = x + (j - 0.5) * size * 0.556,
-      s = size * (j ? 0.93 : 1);
-    const Y = y - (walk ? reduceMotion ? 0 : Math.sin(step + j * 0.38) ** 2 * s * 0.021 : 0),
-      F = walk ? [1, 2, 3, 0][Math.floor((step * 2) / Math.PI + j * 2.24) % 4] : 0;
-    ellipse(c, X, y, s * 0.269, s * 0.036, "#2b153d50");
-    person(
-      c,
-      X,
-      Y,
-      j,
-      0,
-      (s / 40) * (1 + Math.sin(t * 2.7 + j) * 0.005),
-      !walk && state.garden ? (j ? -1 : 1) : state.facing,
-      F,
-    );
+  const walk = state.walking;
+  PathEffects.draw(c, t, sc, x, { y, w, h, W, H, top, offset, size, vertical });
+  Couple.together(c, x, y, size, data.look, state.walkPhase, walk, state.facing, t);
+  if (!walk && !state.garden && !reduceMotion && now - sceneAt > 5100 && t % 7 < 1.6) {
+    c.save();
+    c.globalAlpha = Math.sin(((t % 7) * Math.PI) / 1.6);
+    pixelHeart(c, x, y - size * (1.09 + 0.11 * (t % 7)), Math.max(1, Math.round(size / 55)));
+    c.restore();
   }
   if (!walk && !state.garden && h > 390 && now - sceneAt < 4900) {
     c.save();
@@ -585,6 +573,8 @@ function enter(ch, garden = false, fade = true) {
   setTimeout(
     () => {
       if (transition !== id) return;
+      PathEffects.clear();
+      state.walkPhase = Math.PI / 2;
       state.garden = garden;
       state.chapter = ch;
       state.facing = ch % 2 ? 1 : -1;
@@ -693,7 +683,7 @@ function hud() {
       : icon("home") + " В наш сад";
 }
 function goTo(i) {
-  if (gameBlocked()) return;
+  if (gameBlocked() || state.destination === i) return;
   stop();
   state.destination = i;
   state.target = anchors[i];
@@ -703,13 +693,32 @@ function arrive() {
   stop();
   if (id != null) {
     rustle(2100, 0.32, 0.16);
-    challenge(id);
+    const found = document.querySelector('.hot[data-id="' + id + '"]');
+    if (!found || reduceMotion) return challenge(id);
+    const version = transition;
+    state.busy = true;
+    const animation = found.animate(
+      [
+        { transform: "translateY(0) scale(1)" },
+        { transform: "translateY(-32px) scale(1.26)", offset: 0.54 },
+        { transform: "translateY(-62px) scale(.5)", opacity: 0 },
+      ],
+      { duration: 390, easing: "ease-out" },
+    );
+    animation.finished
+      .catch(() => {})
+      .then(() => {
+        if (version !== transition) return;
+        state.busy = false;
+        if (!panel.open) challenge(id);
+      });
   }
 }
 function updateMovement(dt, now) {
   if (gameBlocked()) return;
+  const { W, size } = view();
   let direction = state.manual,
-    speed = Math.min(0.248, (0.44 * world.height) / view().W);
+    speed = Math.min(0.248, (1.58 * size) / W);
   if (direction || state.target !== null) autoTour = false;
   if (state.target !== null) {
     const distance = state.target - state.pos;
@@ -724,20 +733,22 @@ function updateMovement(dt, now) {
   const before = state.pos;
   const goal = direction * speed;
   state.velocity = reduceMotion ? goal : lerp(state.velocity, goal, 1 - Math.exp(-dt * (direction ? 12 : 18)));
-  if (!direction && Math.abs(state.velocity) < .004) state.velocity = 0;
+  if (!direction && Math.abs(state.velocity) < 0.004) state.velocity = 0;
   state.pos = clamp(state.pos + state.velocity * dt, 0.09, 0.91);
   state.walking = before !== state.pos;
   if (state.walking) {
     const previous = state.walkPhase;
-    state.walkPhase += Math.abs(state.pos - before) * view().W / world.height * 22;
+    // A half cycle moves one stride in world space, independently of camera zoom.
+    state.walkPhase += (Math.abs(state.pos - before) * W * Math.PI) / (size * 0.37);
     state.facing = Math.sign(state.velocity);
     if (Math.floor(previous / Math.PI) !== Math.floor(state.walkPhase / Math.PI) && now - foot > 160) {
       rustle(state.chapter === 1 ? 260 : 670, 0.14, 0.24);
+      PathEffects.footstep();
       foot = now;
     }
     if (state.manual && !state.garden)
       for (const i of remaining())
-        if (Math.abs(state.pos - anchors[i]) < 0.009) {
+        if (Math.abs(state.pos - anchors[i]) < 0.009 || (before - anchors[i]) * (state.pos - anchors[i]) <= 0) {
           state.destination = i;
           arrive();
           return;
@@ -1309,3 +1320,5 @@ function challenge(i) {
     });
   }
 }
+
+if (window.giftId && !resume().length) presentGift(window.story);
