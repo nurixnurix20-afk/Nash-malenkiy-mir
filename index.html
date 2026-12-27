@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="UTF-8">
+<link rel="icon" href="assets/heart.svg">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fff7e9">
+<title>Наш маленький мир · Семья в Исламе</title>
+<meta name="description" content="Создайте игру в подарок мужу или жене. Четыре времени года, ваши фотографии, письма и голос в уютном пиксельном мире.">
+<link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="style.css">
+</head><body>
+<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+  <symbol id="i-heart" viewBox="0 0 13 12">
+    <path d="M2 0h3v1h1v1h1V1h1V0h3v1h1v1h1v4h-1v1h-1v1h-1v1H9v1H8v1H7v1H6v-1H5v-1H4V9H3V8H2V7H1V6H0V2h1V1h1z"/>
+  </symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24">
+    <path d="M3 6h18M3 12h18M3 18h18"/>
+  </symbol>
+  <symbol id="i-close" viewBox="0 0 24 24">
+    <path d="m5 5 14 14M19 5 5 19"/>
+  </symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24">
+    <path d="M4 12h16m-7-7 7 7-7 7"/>
+  </symbol>
+  <symbol id="i-back" viewBox="0 0 24 24">
+    <path d="M20 12H4m7-7-7 7 7 7"/>
+  </symbol>
+  <symbol id="i-volume" viewBox="0 0 24 24">
+    <path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q7 7 0 14"/>
+  </symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24">
+    <path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6"/>
+  </symbol>
+  <symbol id="i-play" viewBox="0 0 24 24">
+    <path d="M7 4v16l13-8z" fill="currentColor" stroke="none"/>
+  </symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24">
+    <path d="M8 5v14M16 5v14" stroke-width="4"/>
+  </symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24">
+    <path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/>
+  </symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24">
+    <rect x="4" y="10" width="16" height="11" rx="3"/>
+    <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>
+  </symbol>
+  <symbol id="i-book" viewBox="0 0 24 24">
+    <path d="M12 6Q7 2 2 5v15q5-3 10 0 5-3 10 0V5q-5-3-10 1v14M6 9h2m-2 4h2M16 9h2m-2 4h2"/>
+  </symbol>
+  <symbol id="i-star" viewBox="0 0 24 24">
+    <path d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/>
+  </symbol>
+  <symbol id="i-gift" viewBox="0 0 24 24">
+    <path d="M3 8h18v5H3zM5 13v8h14v-8M12 8v13M12 8Q1 7 6 3q4-2 6 5Zm0 0q11-1 6-5-4-2-6 5Z"/>
+  </symbol>
+  <symbol id="i-download" viewBox="0 0 24 24">
+    <path d="M12 3v13m-5-5 5 5 5-5M4 16v5h16v-5"/>
+  </symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="m5 7 7 7 7-7m-14 6 7 7 7-7"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M2 11 12 3 22 11M5 10v11h14V10M10 21v-7h4v7"/></symbol>
+<symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 10a3 3 0 116 0c0 2-3 2-3 4m0 3v.2"/></symbol>
+</svg>
+<header id="top"><div class="wrap bar">
+<a class="brand" href="#top"><span class="heart"></span>Семья в Исламе</a>
+<nav id="links"><a href="#about">Об игре</a><a href="#examples">Примеры</a><a href="#create">Как подарить</a><a href="#faq">Вопросы</a></nav>
+<button class="btn dark" data-edit><i data-i="gift"></i>Создать подарок</button>
+<button id="menu" aria-label="Меню" aria-expanded="false"><i data-i="menu"></i></button>
+</div></header>
+<main>
+<section class="hero" id="demo">
+<picture><source media="(max-aspect-ratio: 9/10)" srcset="assets/portrait.webp"><img src="assets/cover.webp" alt="Супруги держатся за руки у домика на берегу озера" fetchpriority="high"></picture>
+<canvas id="sunset"></canvas>
+<div class="copy">
+<div class="crest" aria-hidden="true"><span class="heart"></span></div>
+<h1 aria-label="Наш маленький мир"><canvas id="title">Наш маленький мир</canvas></h1>
+<p id="lead">Персональная игра-подарок для мужа или жены <br>из ваших фотографий, писем и воспоминаний</p>
+<button id="startGame" class="pixel"><span class="play"></span><span id="startLabel">Играть в демо</span></button>
+</div>
+<button class="glass audio" data-sound aria-label="Звуки природы"></button>
+<a class="down" href="#about" aria-label="Об игре"><i data-i="down"></i></a>
+</section>
+<!-- SITE -->
+<section class="wrap block" id="about">
+<div class="tag">Об игре</div><h2>Четыре сезона вашей истории</h2>
+<p class="intro">Пройдите вместе от цветущего сада до зимних гор. В каждой главе спрятаны два воспоминания. Из них вырастет ваш собственный мир.</p>
+<div id="seasons"></div>
+<div class="feature"><div><div class="tag">Ваш семейный уголок</div><h2>С чего начинается дом?</h2>
+<p>Из первого письма появится скамейка, из поездки к морю — пруд с кувшинками. Когда в окнах зажжётся свет, останется прочитать самое важное письмо.</p>
+<button class="btn dark" id="tour"><i data-i="play"></i>Пройти демо</button></div><img loading="lazy" src="assets/home.webp" alt="Домик под звёздным небом"></div>
+</section>
+<section class="tint" id="examples"><div class="wrap block pair">
+<div><div class="tag">Примеры подарков</div><h2>Для самого близкого человека</h2>
+<div id="samples"></div>
+</div>
+<div id="sample"></div>
+</div></section>
+<section class="wrap block pair" id="create">
+<div class="boxScene"><button id="box" aria-label="Открыть подарок"><span class="box-shadow"></span><span class="surprise"><span class="heart"></span>Для тебя</span><span class="box-body"></span><span class="box-lid"><i class="bow"></i></span></button><span class="hand">Нажмите на подарок</span></div>
+<div><div class="tag">Как подарить</div><h2>Соберите свою игру</h2>
+<ol><li>Укажите ваши имена и выберите, для кого подарок.</li><li>Добавьте фотографии, памятные даты, голос и несколько слов о каждом дне.</li><li>Напишите финальное письмо и скачайте игру. Отправьте любимому человеку один файл или откройте его вместе.</li></ol>
+<button class="btn coral" data-edit><i data-i="gift"></i>Создать подарок</button></div>
+</section>
+<section id="faq" class="tint"><div class="wrap block"><h2>Частые вопросы</h2>
+<details><summary>Сколько времени займёт прогулка?</summary>Обычно около пяти минут. Таймеров нет, а любую загадку можно пропустить. Если браузер разрешает локальное хранение, он запомнит, какие открытки уже открыты.</details>
+<details><summary>Обязательно добавлять восемь фотографий?</summary>Нет. Вместо снимков можно оставить рисованные открытки. Перед скачиванием проверьте все восемь подписей и письмо.</details>
+<details><summary>Как открыть игру на телефоне?</summary>Сайт работает в мобильном браузере. Скачанный HTML нужно открыть именно в браузере. Некоторые мессенджеры и приложение «Файлы» на iPhone показывают только статичный просмотр. В таком случае откройте файл на компьютере или разместите его на закрытом сайте.</details>
+<details><summary>Где хранятся фотографии и голос?</summary>При создании игры материалы обрабатываются на вашем устройстве. После скачивания они находятся внутри HTML без шифрования. Передавайте подарок только тому, кому доверяете. Черновик в редакторе исчезнет после перезагрузки страницы.</details>
+</div></section>
+<footer class="wrap bar"><a class="brand" href="#top"><span class="heart"></span>Семья в Исламе</a><a href="#top">Наверх ↑</a></footer>
+<dialog id="editor">
+<form id="form"><div class="row"><strong class="tag">Семья в Исламе</strong><button class="round" type="button" aria-label="Закрыть" id="edClose"><i data-i="close"></i></button></div>
+<h2>Ваша история</h2>
+<div class="inputs"><label>Имя мужа<input required id="husband" maxlength="24"></label><label>Имя жены<input required id="wife" maxlength="24"></label>
+<label>Подарок<select id="recipient"><option value="wife">Жене</option><option value="husband">Мужу</option></select></label></div>
+<div id="slots"></div><div class="editgrid">
+<div><label>Название воспоминания<input id="headline" maxlength="52" required></label>
+<label>Дата<input type="date" id="day" required></label>
+<label>Подпись<textarea id="caption" rows="3" maxlength="450" required></textarea></label>
+<div class="files"><label class="file"><i data-i="upload"></i> Фото<input type="file" id="photo" accept="image/*"></label>
+<label class="file"><i data-i="volume"></i> Голос<input type="file" id="voice" accept="audio/*"></label><button type="button" id="clearMedia">Убрать вложения</button></div>
+<small>Фото до 15 МБ · Аудио до 10 МБ</small>
+<p role="alert" id="error"></p></div><div id="preview"></div></div>
+<label>Письмо в финале<textarea id="letter" rows="5" maxlength="2400" required></textarea></label>
+<p class="privacy"><i data-i="lock"></i> Черновик хранится до обновления страницы. Вложения попадут только в ваш файл.</p>
+<div class="files"><button type="button" class="btn dark" id="test"><i data-i="play"></i>Проверить игру</button>
+<button type="submit" class="btn coral" id="save"><i data-i="download"></i>Скачать игру</button></div>
+<p role="status" id="feedback"></p>
+</form></dialog>
+<!-- END SITE -->
+</main>
+<section id="game" hidden aria-label="Наш маленький мир">
+<canvas id="world"></canvas>
+<div id="hud">
+<div class="tools"><button class="glass" id="exit" aria-label="Выйти"><i data-i="close"></i></button><button class="glass" data-sound aria-label="Звуки природы"></button></div>
+<button class="glass chapter" id="chapter"></button>
+<div class="tools"><button class="glass" id="journal" aria-label="Альбом"><i data-i="book"></i><b id="score"></b></button><button class="glass" id="house" aria-label="Семейный мир"><i data-i="home"></i></button></div>
+</div>
+<div id="objective" aria-live="polite"></div><div id="targets"></div>
+<div id="controls"><button id="left" class="glass" aria-label="Идти влево"><i data-i="back"></i></button><button id="go" class="btn"></button><button id="right" class="glass" aria-label="Идти вправо"><i data-i="arrow"></i></button></div>
+<div id="fade"></div>
+</section>
+<dialog id="panel"></dialog>
+<script src="story.js"></script><script src="base.js"></script><script src="game.js"></script><script src="site.js"></script>
+</body></html>
