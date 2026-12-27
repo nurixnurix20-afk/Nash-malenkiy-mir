@@ -96,33 +96,37 @@
 <section class="wrap block pair" id="create">
 <div class="boxScene"><button id="box" aria-label="Открыть подарок"><span class="box-shadow"></span><span class="surprise"><span class="heart"></span>Для тебя</span><span class="box-body"></span><span class="box-lid"><i class="bow"></i></span></button><span class="hand">Нажмите на подарок</span></div>
 <div><div class="tag">Как подарить</div><h2>Соберите свою игру</h2>
-<ol><li>Укажите ваши имена и выберите, для кого подарок.</li><li>Добавьте фотографии, памятные даты, голос и несколько слов о каждом дне.</li><li>Напишите финальное письмо и скачайте игру. Отправьте любимому человеку один файл или откройте его вместе.</li></ol>
+<ol><li>Укажите ваши имена и выберите, для кого подарок.</li><li>Добавьте фотографии, памятные даты, голос и несколько слов о каждом дне.</li><li>Напишите письмо. Поделитесь ссылкой на текстовую игру или скачайте игру с фото и голосом.</li></ol>
 <button class="btn coral" data-edit><i data-i="gift"></i>Создать подарок</button></div>
 </section>
 <section id="faq" class="tint"><div class="wrap block"><h2>Частые вопросы</h2>
 <details><summary>Сколько времени займёт прогулка?</summary>Обычно около пяти минут. Таймеров нет, а любую загадку можно пропустить. Если браузер разрешает локальное хранение, он запомнит, какие открытки уже открыты.</details>
-<details><summary>Обязательно добавлять восемь фотографий?</summary>Нет. Вместо снимков можно оставить рисованные открытки. Перед скачиванием проверьте все восемь подписей и письмо.</details>
-<details><summary>Как открыть игру на телефоне?</summary>Сайт работает в мобильном браузере. Скачанный HTML нужно открыть именно в браузере. Некоторые мессенджеры и приложение «Файлы» на iPhone показывают только статичный просмотр. В таком случае откройте файл на компьютере или разместите его на закрытом сайте.</details>
-<details><summary>Где хранятся фотографии и голос?</summary>При создании игры материалы обрабатываются на вашем устройстве. После скачивания они находятся внутри HTML без шифрования. Передавайте подарок только тому, кому доверяете. Черновик в редакторе исчезнет после перезагрузки страницы.</details>
+<details><summary>Обязательно добавлять восемь фотографий?</summary>Нет. Вместо снимков можно оставить рисованные открытки. Готовые подписи можно оставить или заменить своими.</details>
+<details><summary>Как открыть игру на телефоне?</summary>Для игры без вложений просто отправьте ссылку. Скачанный HTML нужно открыть именно в браузере. Некоторые мессенджеры и приложение «Файлы» на iPhone показывают только статичный просмотр. В таком случае откройте файл на компьютере или разместите его на закрытом сайте.</details>
+<details><summary>Где хранятся фотографии и голос?</summary>При создании игры материалы обрабатываются на вашем устройстве. После скачивания они находятся внутри HTML без шифрования. Передавайте подарок только тому, кому доверяете. Черновик сохраняется в этом браузере. На общем устройстве удалите его после отправки. Текстовая ссылка содержит саму историю. Любой, у кого она есть, сможет прочитать её.</details>
 </div></section>
 <footer class="wrap bar"><a class="brand" href="#top"><span class="heart"></span>Семья в Исламе</a><a href="#top">Наверх ↑</a></footer>
 <dialog id="editor">
 <form id="form"><div class="row"><strong class="tag">Семья в Исламе</strong><button class="round" type="button" aria-label="Закрыть" id="edClose"><i data-i="close"></i></button></div>
-<h2>Ваша история</h2>
+<h2>Ваша история</h2><p class="privacy">Введите имена и проверьте письмо. Восемь открыток уже готовы. Можно добавить свои воспоминания.</p>
 <div class="inputs"><label>Имя мужа<input required id="husband" maxlength="24"></label><label>Имя жены<input required id="wife" maxlength="24"></label>
 <label>Подарок<select id="recipient"><option value="wife">Жене</option><option value="husband">Мужу</option></select></label></div>
-<div id="slots"></div><div class="editgrid">
+<details id="cardsEditor"><summary>Открытки, фото и голос</summary><div class="row"><strong id="counter"></strong><button type="button" id="nextSlot">Следующая →</button></div><div id="slots"></div><div class="editgrid">
 <div><label>Название воспоминания<input id="headline" maxlength="52" required></label>
-<label>Дата<input type="date" id="day" required></label>
+<label>Дата<input type="date" id="day" min="0001-01-01" max="9999-12-31" required></label>
 <label>Подпись<textarea id="caption" rows="3" maxlength="450" required></textarea></label>
 <div class="files"><label class="file"><i data-i="upload"></i> Фото<input type="file" id="photo" accept="image/*"></label>
-<label class="file"><i data-i="volume"></i> Голос<input type="file" id="voice" accept="audio/*"></label><button type="button" id="clearMedia">Убрать вложения</button></div>
-<small>Фото до 15 МБ · Аудио до 10 МБ</small>
-<p role="alert" id="error"></p></div><div id="preview"></div></div>
+<label class="file"><i data-i="volume"></i> Аудиофайл<input type="file" id="voice" accept="audio/*"></label><button type="button" id="clearMedia">Убрать фото</button></div>
+<div class="files"><button type="button" class="btn dark" id="record">Записать голос</button><button type="button" id="eraseVoice" hidden>Убрать голос</button></div>
+<small>Запись до минуты · Фото до 15 МБ · Аудио до 10 МБ</small>
+<p role="alert" id="error"></p></div><div id="preview"></div></div></details>
 <label>Письмо в финале<textarea id="letter" rows="5" maxlength="2400" required></textarea></label>
-<p class="privacy"><i data-i="lock"></i> Черновик хранится до обновления страницы. Вложения попадут только в ваш файл.</p>
+<button type="button" class="btn coral" id="makeLink">Создать ссылку</button>
+<p class="privacy" id="shareNote">Ссылка содержит текст и рисованные открытки. Фото и голос доступны в скачанной игре. Любой, у кого есть ссылка, сможет открыть подарок.</p>
+<div id="resultLink" hidden><label>Ссылка на подарок<input readonly id="giftUrl"></label><div class="files"><button type="button" class="btn coral" id="copyLink">Копировать</button><button type="button" class="btn dark" id="sendLink">Поделиться</button></div></div>
 <div class="files"><button type="button" class="btn dark" id="test"><i data-i="play"></i>Проверить игру</button>
-<button type="submit" class="btn coral" id="save"><i data-i="download"></i>Скачать игру</button></div>
+<button type="submit" class="btn dark" id="save"><i data-i="download"></i>Скачать игру</button></div>
+<p class="privacy"><i data-i="lock"></i> <span id="localState">Черновик сохраняется в этом браузере</span> · <button type="button" id="resetDraft">Удалить черновик</button></p>
 <p role="status" id="feedback"></p>
 </form></dialog>
 <!-- END SITE -->
@@ -140,4 +144,4 @@
 </section>
 <dialog id="panel"></dialog>
 <script src="story.js"></script><script src="base.js"></script><script src="game.js"></script><script src="site.js"></script>
-</body></html>
+<script src="editor.js"></script></body></html>

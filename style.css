@@ -1739,3 +1739,20 @@ audio {
   .audio,.down {min-width:40px;min-height:40px;bottom:2.5%}
   .down {left:calc(50% - 20px)}
 }
+.present main > :not(.hero) {display:none}
+#record.live {background:#a12840;color:white}
+#resetDraft,#nextSlot,#eraseVoice {color:#89344a;text-decoration:underline;padding:6px}
+#form .files {gap:8px;margin:10px 0}
+#form button:disabled {opacity:.55}
+#counter {font-size:14px}
+#giftUrl {font-size:16px;width:100%;min-width:0}
+#resultLink {min-width:0}
+#record {min-height:44px}
+#form [hidden] {display:none}
+#cardsEditor {padding:14px 0;max-width:none}
+#cardsEditor summary {align-items:center;font-size:17px}
+#makeLink {width:100%}
+#form .inputs {row-gap:0}
+#form .inputs label {margin:8px 0}
+#form #shareNote {margin:8px 0 16px}
+#form #preview audio {max-width:100%}

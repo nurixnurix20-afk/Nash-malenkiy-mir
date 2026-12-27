@@ -62,7 +62,22 @@ $$("#samples button").forEach(
     }),
 );
 actors.decode().then(() => $("samples").firstElementChild.click());
-const draft = JSON.parse(JSON.stringify(window.story));
+function freshGift() {
+  const today = new Date();
+  const date = new Date(today - today.getTimezoneOffset()*60000).toISOString().slice(0,10);
+  const notes = [
+    ["Рядом с тобой","Знаешь, какой момент дня я люблю? Когда мы снова рядом и можно рассказать, как всё прошло."],
+    ["Улыбка","Иногда мне достаточно вспомнить твою улыбку, чтобы день стал теплее."],
+    ["Наше лето","Хочу однажды собрать сумку, взять тебя за руку и уехать вдвоём к морю."],
+    ["Ещё пять минут","Люблю эти пять минут, когда чай уже закончился, а разговор всё ещё хочется продолжать."],
+    ["Спасибо","Спасибо за мелочи, которые ты делаешь для меня. Я замечаю их, даже когда забываю сказать об этом."],
+    ["Вместе","Когда день не задался, давай напомним друг другу, что мы одна команда."],
+    ["Тихий вечер","За окном может быть сколько угодно снега. Мне тепло, когда мы вместе."],
+    ["Моя дуа","Прошу Аллаха беречь наш дом и умножать любовь и милость между нами."]
+  ];
+  return {husband:"",wife:"",to:"wife",letter:"",memories:notes.map(([title,caption],card)=>({title,caption,date,card}))};
+}
+const draft = freshGift();
 let slot = 0;
 const editor = $("editor");
 const storyFields = { headline: "title", day: "date", caption: "caption" };
@@ -86,11 +101,6 @@ function prepare() {
       defaultLetter = defaultLetterFor(draft);
       draft.letter = $("letter").value = defaultLetter;
     }
-    draft.memories.forEach((m, i) => {
-      const alt = window.toHusband[i];
-      if (m.caption === (current === "wife" ? window.story.memories[i].caption : alt))
-        m.caption = draft.to === "wife" ? window.story.memories[i].caption : alt;
-    });
     selectSlot(slot);
   };
   for (const [id, key] of Object.entries(storyFields))
@@ -114,15 +124,13 @@ function prepare() {
   selectSlot(0);
 }
 function defaultLetterFor(d) {
-  return d.to === "husband"
-    ? window.forHusband(d)
-    : window.story.letter
-        .replace(window.story.wife, () => d.wife)
-        .replace(window.story.husband, () => d.husband);
+  const [to,from] = d.to === "wife" ? [d.wife,d.husband] : [d.husband,d.wife];
+  return (to ? to + ", спасибо" : "Спасибо") + " за то, что мы вместе. Мне хочется и через много лет искать твою руку на прогулке. Пусть Аллах хранит нашу семью.\n\nЛюблю тебя" + (from ? ". " + from : ".");
 }
-let defaultLetter = window.story.letter;
+let defaultLetter = draft.letter = defaultLetterFor(draft);
 function selectSlot(i) {
   slot = i;
+  $("counter").textContent = "Открытка " + (i+1) + " из 8";
   $$("#slots button").forEach((b, n) => {
     b.classList.toggle("active", i === n);
     b.setAttribute("aria-pressed", i === n);
@@ -142,12 +150,14 @@ function preview() {
     postcard(m) +
     (m.audio ? "<audio controls></audio>" : "");
   if (m.audio) $("preview").querySelector("audio").src = m.audio;
-  $("clearMedia").hidden = !m.audio && !m.photo;
+  $("clearMedia").hidden = !m.photo;
+  $("eraseVoice").hidden = !m.audio;
+  $("record").textContent = m.audio ? "Перезаписать" : "Записать голос";
 }
 $("clearMedia").onclick = () => {
   const m = draft.memories[slot];
-  delete m.audio;
   delete m.photo;
+  saveDraft();
   preview();
 };
 function readAudio(file) {
@@ -171,17 +181,18 @@ for (const id of ["photo", "voice"])
     if (!file) return;
     const m = draft.memories[slot];
     $("error").textContent = "Загружаем…";
-    $("test").disabled = $("save").disabled = true;
+    lockMedia(true);
     try {
       if (id === "photo") m.photo = (await readPhoto(file)).src;
       else m.audio = await readAudio(file);
+      saveDraft();
       $("error").textContent = "";
       preview();
     } catch (err) {
       $("error").textContent = err.message;
     } finally {
       $(id).value = "";
-      $("test").disabled = $("save").disabled = false;
+      lockMedia(false);
     }
   };
 function check() {
@@ -192,8 +203,9 @@ function check() {
       return false;
     }
   }
-  const missing = draft.memories.findIndex((m) => !m.date || !m.caption.trim() || !m.title.trim());
+  const missing = draft.memories.findIndex((m) => !m.date || m.date.length !== 10 || !m.caption.trim() || !m.title.trim());
   if (missing >= 0) {
+    $("cardsEditor").open = true;
     selectSlot(missing);
     $("headline").focus();
     $("error").textContent = "Заполните дату, заголовок и подпись.";

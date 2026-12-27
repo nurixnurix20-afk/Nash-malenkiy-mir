@@ -484,8 +484,8 @@ function drawWorld(t) {
   for (let j = 0; j < 2; j++) {
     const X = x + (j - 0.5) * size * 0.556,
       s = size * (j ? 0.93 : 1);
-    const Y = y - (walk ? Math.abs(Math.sin(step)) * s * 0.028 : 0),
-      F = walk ? [1, 2, 3, 0][Math.floor((step * 2) / Math.PI + j * 2) % 4] : 0;
+    const Y = y - (walk ? reduceMotion ? 0 : Math.sin(step + j * 0.38) ** 2 * s * 0.021 : 0),
+      F = walk ? [1, 2, 3, 0][Math.floor((step * 2) / Math.PI + j * 2.24) % 4] : 0;
     ellipse(c, X, y, s * 0.269, s * 0.036, "#2b153d50");
     person(
       c,
@@ -556,6 +556,7 @@ function remaining() {
   return [2 * state.chapter, 2 * state.chapter + 1].filter((i) => !state.opened.has(i));
 }
 function stop() {
+  state.velocity = 0;
   state.manual = 0;
   state.target = state.destination = null;
   state.walking = false;
@@ -713,20 +714,24 @@ function updateMovement(dt, now) {
   if (state.target !== null) {
     const distance = state.target - state.pos;
     direction = Math.sign(distance);
-    speed = reduceMotion ? 1.5 : Math.min(speed * 1.3, Math.abs(distance) * 1.12 + 0.099);
-    if (Math.abs(distance) <= speed * dt + 0.0005) {
+    speed = reduceMotion ? 1.5 : Math.min(speed * 1.3, Math.sqrt(4 * speed * Math.abs(distance) * 5));
+    if (Math.abs(distance) <= Math.max(speed, Math.abs(state.velocity)) * dt + 0.0005) {
       state.pos = state.target;
       arrive();
       return;
     }
   }
   const before = state.pos;
-  state.pos = clamp(state.pos + direction * speed * dt, 0.09, 0.91);
+  const goal = direction * speed;
+  state.velocity = reduceMotion ? goal : lerp(state.velocity, goal, 1 - Math.exp(-dt * (direction ? 12 : 18)));
+  if (!direction && Math.abs(state.velocity) < .004) state.velocity = 0;
+  state.pos = clamp(state.pos + state.velocity * dt, 0.09, 0.91);
   state.walking = before !== state.pos;
   if (state.walking) {
-    state.walkPhase += dt * 10.6;
-    state.facing = direction;
-    if (now - foot > 300) {
+    const previous = state.walkPhase;
+    state.walkPhase += Math.abs(state.pos - before) * view().W / world.height * 22;
+    state.facing = Math.sign(state.velocity);
+    if (Math.floor(previous / Math.PI) !== Math.floor(state.walkPhase / Math.PI) && now - foot > 160) {
       rustle(state.chapter === 1 ? 260 : 670, 0.14, 0.24);
       foot = now;
     }
@@ -748,7 +753,8 @@ function updateMovement(dt, now) {
 }
 function manual(dir) {
   if (gameBlocked()) return;
-  stop();
+  if (state.manual === dir) return;
+  state.target = state.destination = null;
   state.manual = dir;
 }
 for (const [id, d] of [
