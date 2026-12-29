@@ -130,6 +130,7 @@ let data = window.story,
 const state = {
   active: false,
   garden: false,
+  room: false,
   chapter: 0,
   opened: new Set(),
   pos: 0,
@@ -161,7 +162,9 @@ function frame(now) {
   if (state.active) {
     updateMovement(dt, now);
     const idle = !state.walking && !state.busy && !state.target;
-    const frameMs = panel.open ? 260 : reduceMotion && idle ? 160 : Activities.active ? 65 : 0;
+    // Retain full refresh while walking, and avoid redrawing a still scene
+    // at 90–120 Hz when only the fire, snow or idle poses are changing.
+    const frameMs = panel.open ? 260 : reduceMotion && idle ? 160 : Activities.active ? 65 : idle ? 31 : 0;
     if (!previous || now - lastBackdrop >= frameMs) {
       drawWorld(reduceMotion ? 1 : now * 0.001);
       lastBackdrop = now;
@@ -218,17 +221,40 @@ function view() {
     size: Math.min(h * 0.249, w * 0.37),
   };
 }
+const worldLoad = $("worldLoad");
+let pendingBackdrop = null;
+$("retryWorld").onclick = () => {
+  if (pendingBackdrop) pendingBackdrop.src = pendingBackdrop.src;
+  lastBackdrop = 0;
+};
+function waitForBackdrop(image) {
+  const failed = image.complete && !image.naturalWidth;
+  if (pendingBackdrop === image && failed === !$("retryWorld").hidden) return;
+  pendingBackdrop = image;
+  worldLoad.hidden = false;
+  worldLoad.querySelector("span").textContent = failed
+    ? "Пейзаж не загрузился. Проверьте соединение."
+    : "Открываем ваш мир…";
+  $("retryWorld").hidden = !failed;
+}
 function drawWorld(t) {
+  if (Director.active) return Director.draw(ctx, world.width, world.height, t, performance.now());
+  if (state.room) return Hearth.draw(ctx, world.width, world.height, t, performance.now());
   const { vertical, w, h, W, H, top, y, offset, size } = view(),
     c = ctx,
     sc = state.garden ? (state.opened.size === 8 ? 5 : 4) : state.chapter,
     im = vertical ? scenes[6] : scenes[sc];
   const now = performance.now(),
     finish = sc === 5;
+  if (!im.complete || !im.naturalWidth) return waitForBackdrop(im);
+  if (pendingBackdrop) {
+    pendingBackdrop = null;
+    worldLoad.hidden = true;
+    sceneAt = growAt = now;
+  }
   c.fillStyle = ["#a4cedc", "#378ad7", "#5c3a52", "#222565", "#161442", "#161442"][sc];
   c.fillRect(0, 0, w, h);
   Moments.clear();
-  if (!im.naturalWidth) return;
   c.imageSmoothingEnabled = true;
   // Far hills, walking path and near foliage scroll at different speeds.
 
@@ -443,8 +469,11 @@ function drawWorld(t) {
   Moments.environment(c, sc, { w, h, W, H, top, offset, vertical }, t, now);
   PathEffects.draw(c, t, sc, x, { y, w, h, W, H, top, offset, size, vertical });
   if (Activities.active && (w / h > 0.7 || game.querySelector(".task4"))) return;
+  Companion.follow(c, t, sc, { W, w, offset, x, y, size });
+  const actionPose = Director.ambient(sc, walk, x, y, size, now);
   Couple.together(c, x, y, size, data.look, state.walkPhase, walk, state.facing, t, {
     scene: sc,
+    ...actionPose,
     pose: walk
       ? "walk"
       : Moments.reacting()
@@ -456,13 +485,13 @@ function drawWorld(t) {
             : "idle",
     sitProgress: reduceMotion ? 1 : clamp((now - sceneAt) / 650, 0, 1),
   });
-  if (!walk && !state.garden && !reduceMotion && now - sceneAt > 5100 && t % 7 < 1.6) {
+  if (!walk && sc !== 2 && !state.garden && !reduceMotion && now - sceneAt > 5100 && t % 7 < 1.6) {
     c.save();
     c.globalAlpha = Math.sin(((t % 7) * Math.PI) / 1.6);
     pixelHeart(c, x, y - size * (1.09 + 0.11 * (t % 7)), Math.max(1, Math.round(size / 55)));
     c.restore();
   }
-  if (!walk && !Activities.active && !state.garden && h > 390 && now - sceneAt < 4900) {
+  if (!walk && sc !== 2 && !Activities.active && !state.garden && h > 390 && now - sceneAt < 4900) {
     c.save();
     c.globalAlpha = clamp((4900 - now + sceneAt) / 600, 0, 1);
     const px = clamp(h * 0.023, 13, 22);
@@ -482,6 +511,12 @@ function drawWorld(t) {
   }
   if (!walk && state.garden)
     pixelHeart(c, x, y - size * (1.095 + 0.025 * Math.sin(t * 2)), Math.max(2, Math.round(size / 47)));
+  if (finish) {
+    const btn = $("openHome");
+    const dx = (W * (vertical ? 0.832 : 0.867) - offset) / w;
+    btn.style.left = clamp(dx, 0.13, 0.866) * 100 + "%";
+    btn.style.top = ((top + H * (vertical ? 0.454 : 0.356)) / h) * 100 + "%";
+  }
   if (!state.garden)
     for (const btn of $("targets").children) {
       const id = +btn.dataset.id,
@@ -526,12 +561,22 @@ function stop() {
   state.walking = false;
 }
 function gameBlocked() {
-  return Activities.active || !state.active || panel.open || state.busy;
+  return (
+    state.room ||
+    Director.active ||
+    Activities.active ||
+    !state.active ||
+    panel.open ||
+    state.busy ||
+    !worldLoad.hidden
+  );
 }
 function startGame(custom = null, reset = false) {
   testing = !!custom;
   data = custom || window.story;
   state.opened = new Set(testing || reset ? [] : resume());
+  if (state.room) Hearth.leave(false);
+  Director.reset();
   remember();
   game.hidden = false;
   state.active = true;
@@ -552,6 +597,9 @@ function enter(ch, garden = false, fade = true) {
   const reveal = () => {
     if (transition !== id) return;
     PathEffects.clear();
+    Companion.reset();
+    if (ch === 1 && !garden) Director.warmPier();
+    if (garden && state.opened.size === 8) Hearth.prepare();
     state.walkPhase = Math.PI / 2;
     state.garden = garden;
     state.chapter = ch;
@@ -563,6 +611,7 @@ function enter(ch, garden = false, fade = true) {
     ambience();
     if (garden && nextChapter() < 4) scenes[nextChapter()].decode().catch(() => {});
     hud();
+    drawWorld(reduceMotion ? 1 : performance.now() * 0.001);
     game.classList.remove("changing");
     state.busy = false;
     lastBackdrop = 0;
@@ -571,9 +620,13 @@ function enter(ch, garden = false, fade = true) {
   else reveal();
 }
 function exitGame() {
+  Director.cancel();
+  if (state.room) Hearth.leave(false);
   Activities.close();
   ++transition;
   game.hidden = true;
+  pendingBackdrop = null;
+  worldLoad.hidden = true;
   state.active = false;
   state.busy = false;
   game.classList.remove("changing");
@@ -606,13 +659,14 @@ function hud() {
     done = n === 8,
     ids = remaining();
   $("hiddenStar").hidden = g;
+  $("openHome").hidden = !(g && done);
   $("chapter").textContent = g
     ? data.homeName || (done ? "Мы дома" : "Наш сад")
     : seasons[ch] + " · " + (ch + 1) + "/4";
   $("chapter").setAttribute("aria-label", "О путешествии и управлении");
   $("score").textContent = n + "/8";
-  $("house").innerHTML = icon(g ? "back" : "home");
-  $("house").setAttribute("aria-label", g ? "К прогулке" : "Семейный мир");
+  $("house").innerHTML = icon(g && !done ? "back" : "home");
+  $("house").setAttribute("aria-label", g ? (done ? "Войти в дом" : "К прогулке") : "Семейный мир");
   $("targets").innerHTML = g
     ? ""
     : ids
@@ -767,6 +821,9 @@ for (const [id, d] of [
 }
 world.onpointerdown = (e) => {
   if (gameBlocked()) return;
+  const px = (e.clientX * world.width) / world.clientWidth,
+    py = (e.clientY * world.height) / world.clientHeight;
+  if (Companion.pet(px, py) || Director.tap(px, py)) return;
   const { W, offset, w } = view(),
     x = (offset + (e.clientX * w) / world.clientWidth) / W;
   if (
@@ -789,11 +846,14 @@ $("go").onclick = () => {
 $("startGame").onclick = () => startGame();
 $("exit").onclick = exitGame;
 $("house").onclick = () => {
-  if (!gameBlocked()) enter(state.chapter, !state.garden);
+  if (gameBlocked()) return;
+  if (state.garden && state.opened.size === 8) Hearth.open();
+  else enter(state.chapter, !state.garden);
 };
 $("journal").onclick = () => album();
 $("chapter").onclick = () => help();
 window.addEventListener("keydown", (e) => {
+  if (Hearth.key(e)) return;
   if (gameBlocked()) return;
   if (e.key === "Escape") exitGame();
   else if (["ArrowRight", "ArrowLeft", "KeyA", "KeyD"].includes(e.code)) {
@@ -848,7 +908,7 @@ function show(html, dismiss = closePanel, kind = "") {
 const action = (text, id = "ok") => '<button class="btn dark" id="' + id + '">' + text + "</button>";
 function help() {
   show(
-    '<div class="tag">Подсказка</div><h3>Как гулять вдвоём</h3><p>Коснитесь дорожки или удерживайте стрелку. Нажмите на светящийся предмет, и вы сами подойдёте к нему.</p><p>Книга открывает альбом, а домик ведёт в ваш сад. На клавиатуре используйте ← и → для ходьбы, пробел для действия, Esc для выхода.</p>' +
+    '<div class="tag">Подсказка</div><h3>Как гулять вдвоём</h3><p>Коснитесь дорожки или удерживайте стрелку. Нажмите на светящийся предмет, и вы сами подойдёте к нему.</p><p>Коснитесь пары, чтобы увидеть сцену вдвоём. Книга открывает альбом, а домик ведёт в ваш сад. Когда все открытки будут собраны, загляните в гостиную. На клавиатуре используйте ← и → для ходьбы, пробел для действия, Esc для выхода.</p>' +
       action("Понятно") +
       '<button class="link" id="restart">Начать сначала</button>',
   );
@@ -954,7 +1014,23 @@ function album() {
             "</button>",
         )
         .join("") +
-      '</div><button class="link" id="restart">Начать сначала</button>',
+      "</div>" +
+      (state.opened.size === 8
+        ? '<div id="roam"><p>Прогуляться ещё раз</p>' +
+          seasons
+            .map((name, i) => '<button type="button" data-season="' + i + '">' + name + "</button>")
+            .join("") +
+          "</div>"
+        : "") +
+      '<button class="link" id="restart">Начать сначала</button>',
+  );
+  $$("#roam button").forEach(
+    (b, i) =>
+      (b.onclick = () => {
+        closePanel();
+        if (state.room) Hearth.leave(false);
+        enter(i);
+      }),
   );
   $("calendar").hidden = ![...state.opened].some((i) => data.memories[i].date);
   $("calendar").onclick = () => drawCalendar();
@@ -1047,7 +1123,10 @@ function memory(i, replay = false, back = closePanel) {
     if (replay) return back();
     closePanel();
     Moments.joy();
-    if (!remaining().length) enter(state.chapter, true);
+    if (!remaining().length) {
+      if (state.chapter === 1) Director.sunset(() => enter(1, true));
+      else enter(state.chapter, true);
+    }
   };
   show(
     '<div class="tag">' +
@@ -1117,7 +1196,7 @@ function finalLetter() {
     '<div class="tag">Наш маленький мир</div>' +
       item(1) +
       "<h3>Для тебя, " +
-      escapeText(data[data.to]) +
+      escapeText(data.nickname || data[data.to]) +
       '</h3><p class="hand">' +
       escapeText(data.letter) +
       "</p>" +
@@ -1135,7 +1214,7 @@ function finalLetter() {
       .catch(() => {});
   }
   $("ok").onclick = () => {
-    if (!data.future) return Moments.end(data);
+    if (!data.future) return Director.end();
     paperSound();
     show(
       '<div class="tag">Ещё одна глава</div>' +
@@ -1147,10 +1226,11 @@ function finalLetter() {
       closePanel,
       "letter",
     );
-    $("ok").onclick = () => Moments.end(data);
+    $("ok").onclick = Director.end;
   };
 }
 function challenge(id) {
-  Activities.start(id, () => memory(id));
+  Activities.start(id, (skipped) => Director.afterFind(id, skipped, () => memory(id)));
 }
+Hearth.hook();
 if (window.giftId && !resume().length) presentGift(window.story);

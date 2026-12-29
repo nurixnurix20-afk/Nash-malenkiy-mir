@@ -144,23 +144,12 @@ const Moments = (() => {
       }
     } else garland(c, w, h, 0, s, false);
     constellations(c, s, w, h, 0);
-    if (s.cat !== false) {
-      c.save();
-      c.translate(w * 0.317, h * 0.794);
-      c.scale(w / 620, h / 349);
-      pixelOval(c, 0, -6, 5, 7, "#502237");
-      pixelOval(c, 0, -6, 4, 6, "#d98244");
-      rect(c, -5, -19, 3, 7, "#d98244");
-      rect(c, 3, -19, 3, 7, "#d98244");
-      pixelOval(c, 0, -13, 6, 5, "#f1a258");
-      rect(c, -3, -14, 2, 2, "#342137");
-      rect(c, 2, -14, 2, 2, "#342137");
-      rect(c, -2, -11, 4, 2, "#fff2c0");
-      c.restore();
-    }
+    if (s.cat !== false) Companion.draw(c, w * 0.317, h * 0.794, h * 0.345, 0, false, 1);
     Couple.together(c, w * 0.48, h * 0.794, h * 0.345, s.look, 0, false, 1, 1, {
       scene: n === 8 ? 5 : 4,
       pose: n >= 2 ? "sit" : "idle",
+      gesture: n === 8 && !s.gentle ? "lean" : "",
+      progress: 1,
     });
     const tint = c.createLinearGradient(0, 0, 0, h * 0.437);
     tint.addColorStop(0, "#151029a8");
@@ -188,22 +177,34 @@ const Moments = (() => {
       if (author) $("editor").showModal();
     };
     show(
-      '<div class="tag">На память</div><canvas id="souvenir" width="1600" height="900" aria-label="Семейная открытка"></canvas>' +
+      '<div class="tag">На память</div><div class="keepsakeLayout"><canvas id="souvenir" width="1600" height="900" aria-label="Семейная открытка"></canvas>' +
+        '<div class="souvenirActions"><button id="creatingShot" type="button" class="btn coral" disabled>Готовим открытку…</button>' +
         '<a id="take" class="btn coral" download="Наш маленький мир.png" hidden>' +
         icon("download") +
         "Сохранить открытку</a>" +
-        '<div id="imageNotice" role="status"></div><div>' +
-        action(author ? "В редактор" : "Вернуться в сад") +
+        '<div id="imageNotice" role="status"></div>' +
+        (author
+          ? ""
+          : '<div class="afterActions">' +
+            (!state.room ? '<button id="inside">' + icon("home") + "Войти в дом</button>" : "") +
+            '<button id="writeBack">' +
+            icon("back") +
+            "Ответить</button></div>") +
+        "<div>" +
+        action(author ? "В редактор" : state.room ? "В гостиную" : "Вернуться в сад") +
         "</div>" +
         (author
           ? ""
-          : '<button class="link" id="reread">Прочитать письмо ещё раз</button><button class="link" id="again">Пройти заново</button>'),
+          : '<button class="link" id="reread">Прочитать письмо ещё раз</button><button class="link" id="again">Пройти заново</button>') +
+        "</div></div>",
       after,
       "keepsake",
     );
     const pic = $("souvenir");
     $("ok").onclick = after;
     if (!author) {
+      if ($("inside")) $("inside").onclick = () => Hearth.open();
+      $("writeBack").onclick = () => Reply.open(s, () => end(s));
       $("reread").onclick = finalLetter;
       $("again").onclick = restart;
     }
@@ -213,6 +214,7 @@ const Moments = (() => {
         souvenir(pic, s);
         pic.toBlob((blob) => {
           if (!pic.isConnected) return;
+          $("creatingShot").hidden = true;
           if (!blob) {
             $("imageNotice").textContent = "Не удалось сохранить картинку.";
             return;
@@ -226,8 +228,9 @@ const Moments = (() => {
         });
       })
       .catch(() => {
-        if (pic.isConnected)
-          $("imageNotice").textContent = "Не удалось загрузить открытку. Проверьте соединение.";
+        if (!pic.isConnected) return;
+        $("creatingShot").hidden = true;
+        $("imageNotice").textContent = "Не удалось загрузить открытку. Проверьте соединение.";
       });
   }
   return {
@@ -236,6 +239,7 @@ const Moments = (() => {
     bind,
     hit,
     environment,
+    garland,
     clear: () => {
       spots.length = 0;
     },

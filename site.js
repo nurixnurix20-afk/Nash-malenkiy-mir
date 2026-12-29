@@ -9,6 +9,20 @@ document.addEventListener("click", (e) => {
   }
 });
 $("tour").onclick = () => startGame();
+// A visit from the editor or the landing page never writes a player's progress.
+function visitHome(example) {
+  if (!example) {
+    if (!check()) return;
+    editor.close();
+  }
+  startGame(example ? window.story : draft);
+  if (example) testing = "example";
+  state.opened = new Set([0, 1, 2, 3, 4, 5, 6, 7]);
+  enter(3, true, false);
+  Hearth.open(example ? "К сайту" : "В редактор");
+}
+$("roomTour").onclick = () => visitHome(true);
+$("visitHome").onclick = () => visitHome(false);
 $("seasons").innerHTML = seasons
   .map(
     (s, i) =>
@@ -76,6 +90,19 @@ $$("#samples button").forEach(
     }),
 );
 $("samples").firstElementChild.click();
+// Shared by the editor and the allowlist used when sharing a gift.
+const personalLimits = { nickname: 32, quality: 220, gratitude: 300, secret: 220, dua: 500 };
+const voiceScenes = ["intro", "middle", "final"].map((id) => {
+  const suffix = id[0].toUpperCase() + id.slice(1);
+  return {
+    field: id + "Audio",
+    file: id + "Voice",
+    notice: id + "Notice",
+    record: "record" + suffix,
+    erase: "erase" + suffix,
+    player: "preview" + suffix,
+  };
+});
 function freshGift() {
   const d = {
     look: Couple.initial(),
@@ -88,7 +115,9 @@ function freshGift() {
     seal: 0,
     cat: true,
     future: "",
-    finalAudio: "",
+    ...Object.fromEntries(Object.keys(personalLimits).map((id) => [id, ""])),
+    gentle: false,
+    ...Object.fromEntries(voiceScenes.map((scene) => [scene.field, ""])),
     step: 0,
     slot: 0,
   };
@@ -99,7 +128,7 @@ const draft = freshGift();
 let slot = 0;
 const editor = $("editor");
 const storyFields = { headline: "title", day: "date", caption: "caption" };
-const personal = ["husband", "wife", "intro", "letter", "future", "homeName"];
+const personal = ["husband", "wife", "intro", "letter", "future", "homeName", ...Object.keys(personalLimits)];
 const noteUndo = new Map();
 function setCopy(update) {
   const before = Letters.build(draft);
@@ -128,7 +157,7 @@ function syncSummary() {
   );
   $("theme").value = d.theme;
   $("openerSample").textContent = d.intro;
-  $("introName").textContent = d[d.to] + ", это для тебя";
+  syncAddress();
   $("themeTitle").textContent = Letters.labels[d.theme];
   $("introExcerpt").textContent = d.intro;
   $("pairLabel").textContent = [d.husband || "Он", d.wife || "Она"].join(" и ");
@@ -136,9 +165,58 @@ function syncSummary() {
     d.husband + " и " + d.wife + " · " + (d.to === "wife" ? "Подарок жене" : "Подарок мужу");
   $("homeView").dataset.seal = d.seal;
 }
+function syncAddress() {
+  const address = draft.nickname.trim() || draft[draft.to];
+  $("introName").textContent = address + ", это для тебя";
+  $("introSample").textContent =
+    "«" + address + ", у тебя есть минутка? Пойдём со мной. Я хочу кое-что тебе показать».";
+  $("middleSample").textContent =
+    "«Знаешь, " +
+    address +
+    ", иногда мне достаточно услышать твой голос, и уже становится легче. Спасибо, что ты рядом».";
+}
+function countPersonalDetails() {
+  const filled =
+    Object.keys(personalLimits).filter((key) => draft[key].trim()).length +
+    Number(draft.gentle) +
+    Number(!!draft.introAudio) +
+    Number(!!draft.middleAudio);
+  $("personalCount").hidden = !filled;
+  $("personalCount").textContent = filled ? "Добавлено " + filled : "";
+}
+function showPersonalTab(id) {
+  if (id === "personalWords") pauseEditorAudio();
+  for (const button of $$("#personalChoice button")) {
+    const target = button.getAttribute("aria-controls");
+    const selected = target === id;
+    $(target).hidden = !selected;
+    button.setAttribute("aria-pressed", selected);
+  }
+}
+for (const button of $$("#personalChoice button")) {
+  button.onclick = () => showPersonalTab(button.getAttribute("aria-controls"));
+}
+function showTip(button, visible) {
+  button.setAttribute("aria-expanded", visible);
+  button.textContent = visible ? "Скрыть подсказку" : "Подсказать слова";
+  $(button.getAttribute("aria-controls")).hidden = !visible;
+}
+for (const button of $$("#personalPanel .voiceTip")) {
+  button.onclick = () => showTip(button, button.getAttribute("aria-expanded") !== "true");
+}
+$("toFinalVoice").onclick = () => {
+  pauseEditorAudio();
+  $("lettersPanel").open = true;
+  $("recordFinal").focus({ preventScroll: true });
+  $("recordFinal").scrollIntoView({ block: "center" });
+};
 function prepare() {
   noteUndo.clear();
   for (const id of personal) {
+    if (id in personalLimits) {
+      $(id).maxLength = personalLimits[id];
+      if (typeof draft[id] !== "string") draft[id] = "";
+    }
     $(id).value = draft[id];
     $(id).oninput = () => {
       if (id === "husband" || id === "wife") setCopy({ [id]: $(id).value });
@@ -146,6 +224,10 @@ function prepare() {
         draft[id] = $(id).value;
         if (id === "intro") syncSummary();
         if (id === "homeName") renderHomes();
+        if (id in personalLimits) {
+          if (id === "nickname") syncAddress();
+          countPersonalDetails();
+        }
       }
     };
   }
@@ -158,6 +240,14 @@ function prepare() {
       saveDraft();
     };
   }
+  $("gentle").checked = draft.gentle === true;
+  $("gentle").oninput = () => {
+    draft.gentle = $("gentle").checked;
+    renderHomes();
+    countPersonalDetails();
+  };
+  showPersonalTab("personalWords");
+  for (const button of $$("#personalPanel .voiceTip")) showTip(button, false);
   $("cat").checked = draft.cat;
   $("cat").onchange = () => {
     draft.cat = $("cat").checked;
@@ -216,14 +306,37 @@ function prepare() {
   );
   syncSummary();
   selectSlot(Number.isInteger(draft.slot) && draft.slot >= 0 && draft.slot < 8 ? draft.slot : 0);
-  finalPlayer();
+  for (const scene of voiceScenes) {
+    $(scene.notice).textContent = "";
+    scenePlayer(scene);
+  }
 }
-function finalPlayer() {
-  const el = $("previewFinal");
-  el.hidden = $("eraseFinal").hidden = !draft.finalAudio;
-  if (draft.finalAudio) el.src = draft.finalAudio;
-  else el.removeAttribute("src");
+function scenePlayer(scene) {
+  const audio = draft[scene.field];
+  const el = $(scene.player);
+  el.pause();
+  el.hidden = $(scene.erase).hidden = !audio;
+  el.preload = "none";
+  if (audio) el.src = audio;
+  else {
+    el.removeAttribute("src");
+    el.load();
+  }
+  $(scene.record).textContent = audio ? "Перезаписать" : "Записать голос";
+  countPersonalDetails();
 }
+function pauseEditorAudio(except) {
+  for (const player of $$("#editor audio")) if (player !== except) player.pause();
+}
+editor.addEventListener(
+  "play",
+  (event) => {
+    if (event.target.tagName !== "AUDIO") return;
+    if (mediaBusy) event.target.pause();
+    else pauseEditorAudio(event.target);
+  },
+  true,
+);
 function editNote(change) {
   const { title, caption } = draft.memories[slot];
   noteUndo.set(slot, { title, caption });
@@ -297,42 +410,72 @@ $("clearMedia").onclick = () => {
   saveDraft();
   preview();
 };
+// Keep the target card while the recorder or a file read is in flight.
+function voiceDestination(scene) {
+  const card = draft.memories[slot];
+  const button = $(scene?.record || "record");
+  const notice = $(scene?.notice || "error");
+  return {
+    button,
+    notice,
+    store(audio) {
+      if (scene) {
+        draft[scene.field] = audio;
+        scenePlayer(scene);
+      } else {
+        card.audio = audio;
+        preview();
+      }
+    },
+  };
+}
 function readAudio(file) {
   return new Promise((ok, no) => {
-    if (file.size > 10 * 1024 * 1024 || !file.type.startsWith("audio/"))
+    const mime = file.type.split(";")[0].trim();
+    if (!file.size || file.size > 10 * 1024 * 1024 || !/^audio\/[a-z\d.+-]+$/i.test(mime))
       return no(Error("Выберите аудиофайл до 10 МБ."));
     const reader = new FileReader();
     reader.onload = () => {
-      const a = new Audio();
-      a.onloadedmetadata = () => ok(reader.result);
-      a.onerror = () => no(Error("Не удалось открыть запись. Попробуйте MP3."));
-      a.src = reader.result;
+      const probe = new Audio();
+      probe.preload = "metadata";
+      const fail = () => no(Error("Не удалось открыть запись. Попробуйте MP3."));
+      // A stalled media decoder must not leave the editor locked.
+      const timeout = setTimeout(fail, 15000);
+      probe.onloadedmetadata = () => {
+        clearTimeout(timeout);
+        ok(reader.result);
+      };
+      probe.onerror = () => {
+        clearTimeout(timeout);
+        fail();
+      };
+      probe.src = reader.result;
     };
     reader.onerror = () => no(Error("Ошибка чтения аудио."));
-    reader.readAsDataURL(file);
+    reader.readAsDataURL(file.slice(0, file.size, mime));
   });
 }
-for (const id of ["photo", "voice", "finalVoice"])
+for (const id of ["photo", "voice", ...voiceScenes.map((scene) => scene.file)])
   $(id).onchange = async (e) => {
-    const notice = $(id === "finalVoice" ? "finalNotice" : "error");
     const file = e.target.files[0];
-    if (!file) return;
-    const m = draft.memories[slot];
+    e.target.value = "";
+    if (!file || mediaBusy) return;
+    const target = voiceDestination(voiceScenes.find((scene) => scene.file === id));
+    const { notice } = target,
+      card = draft.memories[slot];
     notice.textContent = "Загружаем…";
+    pauseEditorAudio();
     lockMedia(true);
     try {
-      if (id === "photo") m.photo = (await readPhoto(file)).src;
-      else if (id === "finalVoice") {
-        draft.finalAudio = await readAudio(file);
-        finalPlayer();
-      } else m.audio = await readAudio(file);
+      if (id === "photo") {
+        card.photo = (await readPhoto(file)).src;
+        preview();
+      } else target.store(await readAudio(file));
       saveDraft();
       notice.textContent = "";
-      preview();
     } catch (err) {
       notice.textContent = err.message;
     } finally {
-      $(id).value = "";
       lockMedia(false);
     }
   };
@@ -360,7 +503,7 @@ async function exportGift() {
   if (!window.template)
     await new Promise((ok, no) => {
       const s = document.createElement("script");
-      s.src = "gift-template.js?v=3.0";
+      s.src = "gift-template.js?v=3.2";
       s.onload = ok;
       s.onerror = no;
       document.body.append(s);

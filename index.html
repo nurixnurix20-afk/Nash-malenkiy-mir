@@ -11,8 +11,8 @@
 <meta name="theme-color" content="#fff7e9">
 <title>Наш маленький мир · Семья в Исламе</title>
 <meta name="description" content="Создайте игру в подарок мужу или жене. Четыре времени года, ваши фотографии, письма и голос в уютном пиксельном мире.">
-<link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="style.css?v=3.0">
-<link rel="stylesheet" href="activities.css"><link rel="stylesheet" href="studio.css">
+<link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="style.css?v=3.2">
+<link rel="stylesheet" href="activities.css"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="personal.css?v=3.2"><link rel="stylesheet" href="reply.css?v=3.2"><link rel="stylesheet" href="home.css?v=3.2">
 </head><body>
 <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
   <symbol id="i-heart" viewBox="0 0 13 12">
@@ -97,8 +97,8 @@
 <p class="intro">Пройдите вместе от цветущего сада до зимних гор. В каждой главе спрятаны два воспоминания. Из них вырастет ваш собственный мир.</p>
 <div id="seasons"></div>
 <div class="feature"><div><div class="tag">Ваш семейный уголок</div><h2>С чего начинается дом?</h2>
-<p>За каждой находкой спрятана открытка. Откроете первую — вырастет яблоня. За ней появится скамейка, потом пруд. А когда в доме зажжётся свет, вас двоих ждёт письмо.</p>
-<button class="btn dark" id="tour"><i data-i="play"></i>Пройти демо</button></div><div class="growSample"><canvas id="sampleGarden" width="760" height="428" aria-label="Ваш сад"></canvas><label for="grow">Открытки <output id="growCount">8 из 8</output></label><input id="grow" type="range" min="0" max="8" value="8" aria-label="Сколько открыток открыто"></div></div>
+<p>За каждой находкой спрятана открытка. Откроете первую — вырастет яблоня. За ней появится скамейка, потом пруд. К вечеру в доме зажжётся свет. Загляните внутрь и найдите знакомые вещи у камина и на книжных полках.</p>
+<div class="homeTour"><button class="btn dark" id="tour"><i data-i="play"></i>Пройти демо</button><button type="button" class="miniLink" id="roomTour">Заглянуть в дом</button></div></div><div class="growSample"><canvas id="sampleGarden" width="760" height="428" aria-label="Ваш сад"></canvas><label for="grow">Открытки <output id="growCount">8 из 8</output></label><input id="grow" type="range" min="0" max="8" value="8" aria-label="Сколько открыток открыто"></div></div>
 </section>
 <section class="tint" id="examples"><div class="wrap block pair">
 <div><div class="tag">Примеры подарков</div><h2>Для самого близкого человека</h2>
@@ -109,7 +109,7 @@
 <section class="wrap block pair" id="create">
 <div class="boxScene"><button id="box" aria-label="Открыть подарок"><span class="box-shadow"></span><span class="surprise"><span class="heart"></span>Для тебя</span><span class="box-body"></span><span class="box-lid"><i class="bow"></i></span></button><span class="hand">Нажмите на подарок</span><button class="miniLink" id="invite" hidden>Открыть приглашение Амины</button></div>
 <div><div class="tag">Как подарить</div><h2>Соберите свою игру</h2>
-<ol><li>Введите два имени, выберите образ и повод. Восемь открыток и письмо уже будут готовы.</li><li>Посмотрите игру глазами близкого человека. Любую открытку можно заменить своей.</li><li id="giveHow">Отправьте ссылку на игру с иллюстрациями. Для личных фото и голоса сохраните игру одним файлом.</li></ol>
+<ol><li>Введите два имени, выберите образ и повод. Восемь открыток и письмо уже будут готовы.</li><li>Посмотрите игру глазами близкого человека. По желанию добавьте голос, ласковое обращение или фразу, которую поймёте только вы двое.</li><li id="giveHow">Отправьте ссылку на игру с иллюстрациями. Для личных фото и голоса сохраните игру одним файлом.</li></ol>
 <button class="btn coral" data-edit><i data-i="gift"></i>Создать подарок</button></div>
 </section>
 <section id="faq" class="tint"><div class="wrap block"><h2>Частые вопросы</h2>
@@ -183,11 +183,77 @@
 <div class="row"><strong>Голос в финале</strong><button type="button" id="recordFinal" class="miniLink">Записать голос</button></div>
 <div class="files"><label class="file">Выбрать аудио<input type="file" id="finalVoice" accept="audio/*"></label><button type="button" class="miniLink" id="eraseFinal" hidden>Убрать запись</button></div>
 <audio id="previewFinal" controls hidden></audio><p id="finalNotice" role="status"></p></details>
+<details class="fold" id="personalPanel">
+  <summary><span>Только между вами</span><small id="personalCount" hidden></small></summary>
+  <div class="switch" id="personalChoice" aria-label="Личные детали" role="group">
+    <button type="button" aria-controls="personalWords" aria-pressed="true">Свои слова</button>
+    <button type="button" aria-controls="personalVoices" aria-pressed="false">Ваш голос</button>
+  </div>
+  <div id="personalWords">
+    <p class="personalHint">Даже одна ваша фраза станет сюрпризом. Остальное можно пропустить.</p>
+    <div class="personalGrid">
+      <label>Ласковое обращение <small>На конверте и в письме</small>
+        <input id="nickname" maxlength="32" autocomplete="off" placeholder="Например, радость моя">
+      </label>
+      <label class="personalGesture"><input id="gentle" type="checkbox">
+        <span>Сдержанные жесты<small>Без объятий. Пара гуляет рядом.</small></span>
+      </label>
+      <label>Что вы цените в любимом человеке <small>Весной, с букетом</small>
+        <textarea id="quality" maxlength="220" rows="2" placeholder="Люблю, как ты смеёшься, когда…"></textarea>
+      </label>
+      <label>За что хотите поблагодарить <small>Осенью, на прогулке</small>
+        <textarea id="gratitude" maxlength="300" rows="2" placeholder="Я помню, как ты… Спасибо тебе."></textarea>
+      </label>
+      <label>Фраза, которую поймёте только вы <small>Зимой, по пути домой</small>
+        <textarea id="secret" maxlength="220" rows="2" placeholder="Ваша шутка или слова с особым смыслом"></textarea>
+      </label>
+      <label>Ваша дуа <small>В семейном доме</small>
+        <textarea id="dua" maxlength="500" rows="2" placeholder="О чём вы просите для любимого человека?"></textarea>
+      </label>
+    </div>
+    <p id="personalPrivacy" class="personalHint">Все слова из этого раздела войдут в текстовую ссылку. Их увидит каждый, у кого она есть.</p>
+  </div>
+  <div id="personalVoices" hidden>
+    <p class="personalHint">Хватит и десяти секунд. Можно выбрать один момент или записать оба.</p>
+    <div class="personalGrid">
+      <section class="voiceMoment" aria-labelledby="introVoiceTitle">
+        <h3 id="introVoiceTitle">Приглашение</h3>
+        <p>Когда откроется конверт, позовите любимого человека на прогулку.</p>
+        <button type="button" class="miniLink voiceTip" aria-controls="introSample" aria-expanded="false">Подсказать слова</button>
+        <p id="introSample" class="sampleLine" hidden></p>
+        <div class="files">
+          <button type="button" id="recordIntro" class="btn dark" aria-describedby="introVoiceTitle">Записать голос</button>
+          <label class="file">Аудиофайл<input type="file" id="introVoice" accept="audio/*" aria-describedby="introVoiceTitle"></label>
+        </div>
+        <audio id="previewIntro" aria-label="Запись для приглашения" controls preload="none" hidden></audio>
+        <button type="button" id="eraseIntro" class="miniLink" hidden>Убрать запись</button>
+        <p id="introNotice" role="status"></p>
+      </section>
+      <section class="voiceMoment" aria-labelledby="middleVoiceTitle">
+        <h3 id="middleVoiceTitle">У моря</h3>
+        <p>Вспомните один добрый поступок. В конце лета прозвучит ваше спасибо.</p>
+        <button type="button" class="miniLink voiceTip" aria-controls="middleSample" aria-expanded="false">Подсказать слова</button>
+        <p id="middleSample" class="sampleLine" hidden></p>
+        <div class="files">
+          <button type="button" id="recordMiddle" class="btn dark" aria-describedby="middleVoiceTitle">Записать голос</button>
+          <label class="file">Аудиофайл<input type="file" id="middleVoice" accept="audio/*" aria-describedby="middleVoiceTitle"></label>
+        </div>
+        <audio id="previewMiddle" aria-label="Запись у моря" controls preload="none" hidden></audio>
+        <button type="button" id="eraseMiddle" class="miniLink" hidden>Убрать запись</button>
+        <p id="middleNotice" role="status"></p>
+      </section>
+    </div>
+    <button type="button" id="toFinalVoice" class="miniLink">Перейти к голосу в финале</button>
+    <p class="personalHint">Запись до минуты · Файл до 10 МБ. В текстовую ссылку голос не войдёт.</p>
+  </div>
+</details>
+
 <details class="fold" id="designPanel"><summary>Домик и оформление</summary>
 <label>Название вашего уголка<input id="homeName" maxlength="36" placeholder="Наш маленький мир"></label>
 <div class="twoNames"><label>Вечер в саду<select id="garden"><option>Тёплые огни</option><option>Цветущая яблоня</option><option>Первый снег</option></select></label>
 <label>Конверт<select id="seal"><option>Мёд и роза</option><option>Шалфей</option><option>Сумерки</option></select></label></div>
-<label class="pet"><input id="cat" type="checkbox" checked> Кот в саду</label>
+<label class="pet"><input id="cat" type="checkbox" checked> Кот на прогулке и дома</label>
+<button type="button" class="miniLink" id="visitHome">Заглянуть в гостиную</button>
 <button type="button" class="miniLink" id="showHouse">Посмотреть итоговую открытку</button>
 </details>
 <div class="row editShort"><button type="button" id="toLooks">Изменить пару</button><button type="button" id="toCards">Открытки, фото и голос</button></div>
@@ -216,12 +282,14 @@
 <span class="envelope" aria-hidden="true"><span class="letterPeek"><span class="heart"></span></span><span class="pocket"></span><span class="flap"></span><span class="seal"><span class="heart"></span></span></span>
 <span class="openPrompt">Открыть подарок</span>
 </button>
-<div id="introSheet" hidden><p id="spoken"></p><button class="btn" type="button" id="intoGame">Пойдём вместе</button></div>
+<div id="introSheet" hidden><p id="spoken"></p><audio id="introPlayer" controls hidden aria-label="Голосовое приглашение"></audio><button class="btn" type="button" id="intoGame">Пойдём вместе</button></div>
 <div id="sender" class="hand"></div>
 </div>
 </section>
 <section id="game" hidden aria-label="Наш маленький мир">
 <canvas id="world"></canvas>
+<div id="worldLoad" hidden role="status"><div class="heart"></div><span>Открываем ваш мир…</span>
+<button class="glass" type="button" id="retryWorld" hidden>Попробовать ещё раз</button></div>
 <div id="hud">
 <div class="tools"><button class="glass" id="exit" aria-label="Выйти"><i data-i="close"></i></button><button class="glass" data-sound aria-label="Звуки природы"></button></div>
 <button class="glass chapter" id="chapter"></button>
@@ -229,8 +297,32 @@
 </div>
 <div id="objective" aria-live="polite"></div><div id="targets"></div>
 <div id="controls"><button id="left" class="glass" aria-label="Идти влево"><i data-i="back"></i></button><button id="go" class="btn"></button><button id="right" class="glass" aria-label="Идти вправо"><i data-i="arrow"></i></button></div>
-<button id="hiddenStar" aria-label="Загадать желание" hidden></button><div id="surpriseText" role="status" hidden></div><div id="fade"></div>
+<button id="hiddenStar" aria-label="Загадать желание" hidden></button><div id="surpriseText" role="status" hidden></div><button type="button" class="doorLink" id="openHome" hidden><i data-i="home"></i>В дом</button>
+<section id="roomUI" hidden aria-label="Гостиная">
+  <div class="roomTop"><button id="gardenBack" class="glass" aria-label="Вернуться в сад"><i data-i="back"></i><span>В сад</span></button>
+    <div><h2 id="roomName">Наш дом</h2><p id="insideHint"></p></div>
+    <button class="glass" data-sound aria-label="Звуки дома"></button>
+  </div>
+  <div id="roomSpots"></div>
+  <button type="button" id="roomNote" hidden><i data-i="heart"></i><span>Моя дуа за тебя</span></button>
+  <div class="roomBottom">
+    <div id="zones" role="group" aria-label="Осмотреть комнату"><button>У огня</button><button>У окна</button><button>За чаем</button></div>
+    <div class="roomNav">
+      <button id="roomAlbum"><i data-i="book"></i>Альбом</button>
+      <button id="roomLetters"><i data-i="heart"></i>Письма</button>
+      <button id="roomReply"><i data-i="back"></i>Ответить</button>
+    </div>
+  </div>
+</section>
+<section id="sceneText" aria-label="Мгновение вдвоём" hidden>
+  <div class="interlude" aria-live="polite"><p id="sceneQuote"></p><p id="sceneBy"></p></div>
+  <div class="sceneActions"><audio id="sceneAudio" aria-label="Голос у моря" controls hidden></audio>
+    <button class="glass" data-sound aria-label="Звуки природы"></button>
+    <button class="glass" id="sceneShot" type="button" aria-label="Сохранить кадр с именами" title="Сохранить кадр с именами" hidden><i data-i="download"></i><span>Снимок</span></button>
+    <button id="sceneNext" class="glass">Дальше</button></div>
+</section>
+<div id="fade"></div>
 </section>
 <dialog id="panel"></dialog>
-<script src="story.js"></script><script src="base.js"></script><script src="sound.js"></script><script src="couple.js?v=3.0"></script><script src="journey.js?v=3.0"></script><script src="activities.js"></script><script src="game.js?v=3.0"></script><script src="keepsake.js"></script><script src="letters.js"></script><script src="vault.js"></script><script src="site.js?v=3.0"></script>
-<script src="wardrobe.js?v=3.0"></script><script src="editor.js?v=3.0"></script><script src="sharing.js"></script></body></html>
+<script src="story.js"></script><script src="base.js"></script><script src="sound.js?v=3.2"></script><script src="couple.js?v=3.2"></script><script src="journey.js?v=3.2"></script><script src="activities.js?v=3.2"></script><script src="reply.js?v=3.2"></script><script src="director.js?v=3.2"></script><script src="hearth.js?v=3.2"></script><script src="game.js?v=3.2"></script><script src="keepsake.js?v=3.2"></script><script src="letters.js"></script><script src="vault.js"></script><script src="site.js?v=3.2"></script>
+<script src="wardrobe.js?v=3.2"></script><script src="editor.js?v=3.2"></script><script src="sharing.js?v=3.2"></script></body></html>

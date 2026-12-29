@@ -64,7 +64,12 @@ function cleanStory(raw, media = false) {
       return note;
     }),
   };
-  if (media && raw.finalAudio) result.finalAudio = audio(raw.finalAudio);
+  for (const [key, limit] of Object.entries(personalLimits)) {
+    const value = text(raw[key] ?? "", limit, true);
+    if (value) result[key] = value;
+  }
+  if (raw.gentle === true) result.gentle = true;
+  if (media) for (const { field } of voiceScenes) if (raw[field]) result[field] = audio(raw[field]);
   return result;
 }
 async function encodeStory() {
@@ -176,7 +181,7 @@ function result(url) {
 $("makeLink").onclick = async () => {
   if (!check()) return;
   if (
-    (draft.finalAudio || draft.memories.some((m) => m.audio || m.photo)) &&
+    (voiceScenes.some((scene) => draft[scene.field]) || draft.memories.some((m) => m.audio || m.photo)) &&
     !confirm("Фото и записи останутся на этом устройстве. Создать ссылку только с текстами и иллюстрациями?")
   )
     return;
@@ -287,6 +292,8 @@ else {
   }
   if (!/^https?:$/.test(location.protocol)) {
     $("makeLink").hidden = true;
+    $("personalPrivacy").textContent =
+      "Все эти слова войдут в скачанный файл. Передавайте игру только тому, кому доверяете.";
     $("shareNote").textContent =
       "В автономной версии скачайте готовый подарок. Ссылки доступны при запуске сайта через сервер.";
   }

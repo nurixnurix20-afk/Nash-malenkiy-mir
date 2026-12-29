@@ -8,7 +8,7 @@ from pathlib import Path
 
 root = Path(__file__).parent
 assets = root / "assets"
-game = ("base.js", "sound.js", "couple.js", "journey.js", "activities.js", "game.js", "keepsake.js")
+game = ("base.js", "sound.js", "couple.js", "journey.js", "activities.js", "reply.js", "director.js", "hearth.js", "game.js", "keepsake.js")
 
 
 def read(name):
@@ -22,7 +22,7 @@ def url(path):
 
 def inline(files):
     html = re.sub(r'<meta property="og:.*?">', '', read("index.html"))
-    css = "".join(read(f) for f in ("fonts.css", "style.css", "activities.css", "studio.css"))
+    css = "".join(read(f) for f in ("fonts.css", "style.css", "activities.css", "studio.css", "personal.css", "reply.css", "home.css"))
     html = re.sub(r'<link rel="stylesheet"[^>]+>', '', html).replace('</head>', '<style>' + css + '</style></head>')
     for name in sorted(files):
         if name.endswith(('.svg', '.woff2')) or name in ('portrait.webp', 'cover.webp', 'items.png'):

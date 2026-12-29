@@ -16,7 +16,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as work:
                                  args=["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"])
     def tab():
         p = browser.new_page(viewport=dict(width=390, height=844), is_mobile=True, has_touch=True, reduced_motion="reduce")
-        p.set_default_timeout(20000)
+        p.set_default_timeout(35000)
         p.on("pageerror", lambda e: errors.append(str(e)))
         p.on("dialog", lambda d: d.accept())
         p.on("console", lambda m: errors.append(m.text[:220]) if m.type == "error" else None)
@@ -88,6 +88,17 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as work:
     t.fill("#letter", "С любовью, Саида. <не разметка>")
     record("#recordFinal")
     t.wait_for_selector("#previewFinal")
+    t.click("#personalPanel summary")
+    details = {"quality": "Люблю твой смех.", "gratitude": "Спасибо, что ты меня понимаешь.",
+               "secret": "Это только для нас <3", "nickname": "Мой родной",
+               "dua": "Пусть Аллах дарует нам терпение и милость."}
+    for key, value in details.items():
+        t.fill("#" + key, value)
+    t.check("#gentle")
+    t.click("[aria-controls=personalVoices]")
+    for name in ["Intro", "Middle"]:
+        record("#record" + name)
+        t.wait_for_selector("#preview" + name)
     t.click("#designPanel summary")
     t.fill("#homeName", "Домик у озера")
     t.select_option("#garden", index=2)
@@ -105,12 +116,14 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as work:
        draft.memories[0].photo.startsWith("data:image/jpeg")&&draft.memories[0].audio.startsWith("data:audio/")
        && draft.memories[1].audio.startsWith("data:audio/")&&draft.memories[0].date==='2024-02-29'
        && draft.memories[0].caption.includes("<вдвоём>") && draft.letter.includes("Саида") && stepIndex===3""")
-    print("Voice twice, file audio, photo, settings, date, theme switch and IndexedDB restore")
+    assert t.evaluate("!!(draft.introAudio && draft.middleAudio && draft.gentle)")
+    print("All 4 recording locations, file audio, photo, settings, date, theme switch and IndexedDB restore")
     t.click("#makeLink")
     t.wait_for_selector("#giftUrl")
     link = t.input_value("#giftUrl")
     gift = json.loads(gzip.decompress(base64.urlsafe_b64decode(link.split("=")[-1] + "===")))
     assert gift["look"] == look and "data:" not in str(gift) and "photo" not in str(gift)
+    assert all(gift[k]==v for k,v in details.items()) and gift["gentle"]
     with t.expect_download() as downloaded:
         t.click("#save")
     path = Path(work) / "gift.html"
@@ -123,9 +136,13 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as work:
     offline.wait_for_selector("#openSeal")
     assert offline.locator("#editor").count() == 0
     offline.click("#openSeal")
+    assert offline.is_visible("#introPlayer") and "Мой родной" in offline.inner_text("#dear")
     offline.click("#intoGame")
     offline.click("#go")
     offline.click("#skip")
+    offline.wait_for_selector("#sceneText")
+    assert offline.inner_text("#sceneQuote") == details["quality"]
+    offline.click("#sceneNext")
     offline.wait_for_selector("#player")
     offline.evaluate('document.getElementById("player").play()')
     wait(offline, "document.getElementById('player').currentTime>0")
@@ -141,6 +158,8 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as work:
     viewer.fill("#gateCode", "только для теста")
     viewer.click("#gateSubmit")
     viewer.click("#openSeal")
+    viewer.wait_for_selector("#introPlayer")
+    assert viewer.evaluate("story.gentle && !!story.middleAudio")
     viewer.click("#intoGame")
     wait(viewer, "!state.busy")
     assert viewer.evaluate("data.memories[0].photo.startsWith('data:image') && !!data.finalAudio")
@@ -156,11 +175,22 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as work:
         wait(viewer, "!state.busy")
         viewer.tap("#go")
         viewer.tap("#skip")
+        key = {0:"quality",4:"gratitude",7:"secret"}.get(i)
+        if key:
+            viewer.wait_for_selector("#sceneText")
+            assert viewer.inner_text("#sceneQuote") == details[key]
+            viewer.tap("#sceneNext")
         viewer.wait_for_selector("#ok")
         if i==0:
             viewer.evaluate('document.getElementById("player").play()')
             wait(viewer, "Soundscape.level<0.2")
         viewer.tap("#ok")
+        if i == 3:
+            viewer.wait_for_selector("#sceneAudio")
+            viewer.evaluate('document.getElementById("sceneAudio").play()')
+            wait(viewer, "Soundscape.level<0.2")
+            viewer.tap("#sceneNext")
+            wait(viewer, "Soundscape.level>0.3")
         if i % 2:
             wait(viewer, "state.garden&&!state.busy")
             assert viewer.evaluate("state.opened.size") == i + 1
@@ -183,6 +213,18 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as work:
     image = img.value.path().read_bytes()
     assert image[:8] == bytes.fromhex("89504e470d0a1a0a")
     assert int.from_bytes(image[16:20], "big") == 1600
+    viewer.click("#inside")
+    viewer.click("#roomNote")
+    assert details["dua"] in viewer.inner_text("#panel")
+    viewer.click("#ok")
+    viewer.click("#roomNotes button", timeout=20000)
+    assert viewer.is_visible("#player")
+    viewer.click("#ok")
+    viewer.click("#ok")
+    viewer.click("#gardenBack")
+    viewer.click("#go")
+    viewer.click("#ok")
+    viewer.click("#ok")
     viewer.click("#reread")
     viewer.click("#ok")
     viewer.click("#ok")

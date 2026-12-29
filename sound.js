@@ -16,9 +16,10 @@ const Soundscape = (() => {
     lastStep = -1,
     lastEffect = -1;
   const scenes = new Map();
-  const levels = [0.93, 0.86, 0.65, 0.84, 0.67];
+  const levels = [0.93, 0.86, 0.65, 0.84, 0.67, 0.18];
   const random = (lo, hi) => lo + Math.random() * (hi - lo);
-  const audible = () => sound && !document.hidden && !away && !recording;
+  const audible = () =>
+    sound && !document.hidden && !away && !recording && !document.querySelector("#replyRecord.live");
 
   function ramp(param, target, time) {
     // setTargetAtTime starts from the current level even on rapid switches.
@@ -206,7 +207,7 @@ const Soundscape = (() => {
 
   function hearth() {
     clearTimeout(fireTimer);
-    if (!audible() || !state.active || !state.garden || state.opened.size !== 8) return;
+    if (!audible() || !state.active || Director.active || !state.garden || state.opened.size !== 8) return;
     fireTimer = setTimeout(
       () => {
         if (duck > 0.25 && !state.walking) {
@@ -215,7 +216,7 @@ const Soundscape = (() => {
         }
         hearth();
       },
-      random(2100, 5800),
+      state.room ? random(380, 1720) : random(2100, 5800),
     );
   }
 
@@ -242,7 +243,7 @@ const Soundscape = (() => {
     }
     if (context.state !== "running") context.resume().catch(() => {});
     ramp(output.gain, 1, 0.085);
-    change(!state.active ? 0 : state.garden ? 4 : state.chapter);
+    change(!state.active ? 0 : (Director.chapter ?? (state.room ? 5 : state.garden ? 4 : state.chapter)));
   }
 
   document.addEventListener("click", (e) => {
@@ -275,9 +276,9 @@ const Soundscape = (() => {
     if (context) update();
   });
   // Prevent the ambience from leaking into a recording through speakers.
-  for (const recordButton of $$("#record,#recordFinal"))
+  for (const recordButton of $$("#record,#recordFinal,#recordIntro,#recordMiddle"))
     new MutationObserver(() => {
-      recording = !!document.querySelector("#record.live,#recordFinal.live");
+      recording = !!document.querySelector("#record.live,#recordFinal.live,#recordIntro.live,#recordMiddle.live");
       if (context) update();
     }).observe(recordButton, { attributes: true, attributeFilter: ["class"] });
 

@@ -79,12 +79,12 @@ const Activities = (() => {
       );
       events.signal.addEventListener("abort", () => clearTimeout(timeout), { once: true });
     }
-    const finish = () => {
+    const finish = (skipped = false) => {
       if (current !== run) return;
       close();
-      reveal();
+      reveal(skipped);
     };
-    root.querySelector("#skip").onclick = finish;
+    root.querySelector("#skip").onclick = () => finish(true);
     function done(text, time = 680) {
       if (run.won || current !== run) return;
       run.won = true;
@@ -305,6 +305,7 @@ const Activities = (() => {
         wrap.classList.add("full");
         const tie = add("Перевязать букет", 50, 71, "act-action", "Перевязать лентой", (b) => {
           b.hidden = true;
+          Director.choose(heads);
           wrap.classList.add("tied");
           burst(50, 40, "#fa7f87");
           done("Первые цветы этой весны — для тебя.");
@@ -490,6 +491,11 @@ const Activities = (() => {
 
   function mist({ stage, add, hint, done, burst }) {
     const leaf = add("", 50, 49, "act-leaf", item(4));
+    const portrait = document.createElement("img");
+    portrait.className = "mistImage";
+    portrait.alt = "";
+    portrait.src = memorySrc(data.memories[4]);
+    stage.prepend(portrait);
     const points = [
       [50, 26],
       [28, 14],
@@ -504,7 +510,7 @@ const Activities = (() => {
     const canvas = document.createElement("canvas");
     canvas.width = 440;
     canvas.height = 330;
-    stage.prepend(canvas);
+    portrait.after(canvas);
     const c = canvas.getContext("2d");
     c.fillStyle = "#e1f4ff5c";
     c.fillRect(0, 0, 440, 330);
@@ -538,7 +544,7 @@ const Activities = (() => {
         if (++count === points.length) {
           stage.appendChild(threadElement([...points, points[0]], "heartline"));
           burst(50, 47, "#ffb796");
-          done("Сердце на стекле", 800);
+          done("Сердце на стекле", 1550);
         }
       });
     }

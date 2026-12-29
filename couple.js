@@ -162,7 +162,13 @@ const Couple = (() => {
 
   // The heel moves backwards at ground speed while planted, then clears
   // the ground and swings forwards. The knee bends in front, using two bones.
-  function gait(phase, far, woman, walking, sitting) {
+  function gait(phase, far, woman, walking, sitting, act) {
+    if (act?.name === "hug") {
+      const u = far ? beat(act.p, 0.03, 0.52) : beat(act.p, 0.4, 0.89);
+      const lift = Math.sin(u * PI);
+      return { x: (far ? 4 : -5) + u * (far ? 13 : 16) - 16 * act.close, lift: lift * 4, turn: lift * 0.14 };
+    }
+    if (act?.name === "lean") return { x: (far ? 4 : -5) + sitting * 6 - 7 * act.close, lift: 0, turn: 0 };
     if (sitting) return { x: (far ? 4 : -5) + sitting * 6, lift: 0, turn: 0 };
     if (!walking) return { x: far ? 4 : -5, lift: 0, turn: 0 };
     const u = (((phase / PI + (far ? 1 : 0)) % 2) + 2) % 2,
@@ -207,14 +213,14 @@ const Couple = (() => {
   }
 
   // The arm bends at the elbow with the palm fixed at the shared grip.
-  function sleeve(cloth, skin, X, Y, near, detail, holding, raised, sit) {
+  function sleeve(cloth, skin, X, Y, near, detail, holding, raised, sit, elbow) {
     const x = near ? -4 : 4,
       y = 40,
       dx = X - x,
       dy = Y - y;
     const bend = raised ? 9 : sit ? 8 : holding ? 4.8 : 3.3;
-    const midX = x + 0.49 * dx + (holding && dx < 0 ? 1 : -1) * bend;
-    const midY = y + 0.52 * dy + (holding ? 5 : 2);
+    const midX = elbow ? elbow[0] : x + 0.49 * dx + (holding && dx < 0 ? 1 : -1) * bend;
+    const midY = elbow ? elbow[1] : y + 0.52 * dy + (holding ? 5 : 2);
     const u = X * 0.74 + midX * 0.26,
       v = Y * 0.74 + midY * 0.26;
     const a = near ? 3 : 2;
@@ -455,8 +461,16 @@ const Couple = (() => {
       }
     }
   }
-  function veil(p, f, skin, blink, joy, look, wind) {
+  function veil(p, f, skin, blink, joy, look, wind, act) {
     const tail = p[2] === 1 ? 85 : 55;
+    // The scarf follows a tilt at the crown but hangs vertically at the hem.
+    const drape = (x, y) => {
+      if (!act?.tilt[1]) return x + " " + y;
+      const weight = clamp((y - 35) / (tail - 40), 0, 1);
+      const tilt = act.tilt[1] * weight * 0.87;
+      const h = y - 30 - act.down[1] * weight * 0.6;
+      return [x * Math.cos(tilt) + h * Math.sin(tilt), 30 + h * Math.cos(tilt) - x * Math.sin(tilt)].join(" ");
+    };
     path("M-17 22 Q-21 -2 0 1 Q15 2 17 18 L17 27 L9 36 L-14 32Z", grad(-15, 8, 16, 15, f[2], f[4], f[3]), f[0]);
     if (!look) {
       face(p, skin, true, blink, joy, false);
@@ -467,7 +481,7 @@ const Couple = (() => {
     }
     const border = look ? "Q19 8 16 29 L14 39" : "Q16 5 17 16 Q11 9 8 10 Q2 12 0 20 Q-1 29 14 31 L15 39";
     path(
-      `M-16 31 Q-18 26 -18 13 Q-15 -1 0 1 Q7 0 12 5 ${border} L13 ${tail - 4} L8 ${tail} Q-4 ${tail - 14} ${wind - 16} ${tail - 4}Z`,
+      `M-16 31 Q-18 26 -18 13 Q-15 -1 0 1 Q7 0 12 5 ${border} L${drape(13, tail - 4)} L${drape(8, tail)} Q${drape(-4, tail - 14)} ${drape(wind - 16, tail - 4)}Z`,
       grad(-18, 20, 16, 22, f[1], f[3], f[3], f[2]),
       f[0],
     );
@@ -475,11 +489,15 @@ const Couple = (() => {
     path("M-13 14 Q-5 31 12 32 L9 35 Q-8 29 -13 14Z", f[1]);
     path("M-16 19 Q-11 33 12 38 Q-1 39 -10 32 L-4 37 Q-15 35 -16 19Z", f[2]);
     path(
-      `M-15 31 Q-4 43 10 39 L11 ${tail - 8} Q3 43 -2 44 L7 ${tail - 4} Q-1 46 ${wind - 14} ${tail - 7}Z`,
+      `M-15 31 Q-4 43 10 39 L${drape(11, tail - 8)} Q3 43 -2 44 L${drape(7, tail - 4)} Q-1 46 ${drape(wind - 14, tail - 7)}Z`,
       f[2],
     );
     line("M-14 10 Q-6 0 6 4 M-14 19 Q-7 31 6 34 M-16 27 Q-13 33 -4 37", f[4], 1.3);
-    line(`M-13 36 Q-15 ${tail - 10} ${wind - 12} ${tail - 8} M-4 40 Q2 45 9 ${tail - 5}`, f[1], 1.3);
+    line(
+      `M-13 36 Q${drape(-15, tail - 10)} ${drape(wind - 12, tail - 8)} M-4 40 Q2 45 ${drape(9, tail - 5)}`,
+      f[1],
+      1.3,
+    );
     if (!look) line("M-5 17 Q1 6 10 8", f[4], 1.8);
     if (p[4] === 1) jewel(-8, 33);
   }
@@ -516,6 +534,313 @@ const Couple = (() => {
     c.restore();
   }
 
+  // Pair space uses sprite pixels. Y=0 is the standing husband's crown
+  // and both soles land at Y=128. All wrists and props use this same rig.
+  function beat(p, from, to) {
+    const k = clamp((p - from) / (to - from), 0, 1);
+    return k * k * (3 - 2 * k);
+  }
+  function choreography(options, sit, phase, walking) {
+    const name = options.gesture;
+    if (!name) return null;
+    const frame = Math.round(clamp(options.progress ?? 1, 0, 1) * 40);
+    const p = frame / 40,
+      giver = options.giver === 1 ? 1 : 0;
+    const act = {
+      name,
+      key: [name, frame, giver, !!options.away].join(":"),
+      p,
+      scene: options.scene ?? 0,
+      gap: 32 - 9 * sit,
+      palms: [],
+      support: [],
+      tilt: [0, 0],
+      down: [0, 0],
+      smile: [false, false],
+      soft: [false, false],
+      close: 0,
+    };
+    switch (name) {
+      case "reach": {
+        // Offer, answer, touch, then let the joined hands settle.
+        for (const i of [0, 1]) {
+          const u = beat(p, i ? 0.29 : 0, i ? 0.73 : 0.46);
+          const settle = beat(p, 0.7, 1);
+          act.palms.push([(i ? 1 : -1) * lerp(20, 0.4, u), lerp(77, 61 + 3 * i, u) + settle * (15 - 3 * i)]);
+          act.tilt[i] = 0.14 * Math.sin(PI * u) + 0.07 * Math.sin(PI * p);
+        }
+        act.smile = [p > 0.71 && p < 0.93, p > 0.62 && p < 0.84];
+        break;
+      }
+      case "bouquet": {
+        const d = giver ? 1 : -1,
+          lift = beat(p, 0.02, 0.47),
+          accept = beat(p, 0.61, 0.94);
+        const x = d * (15 * (1 - lift) - 7 * accept);
+        const y = 70 - 10 * lift + 5 * accept - 3 * Math.sin(lift * PI) - 1.5 * Math.sin(accept * PI);
+        const receive = beat(p, 0.26, 0.56),
+          release = beat(p, 0.59, 0.9);
+        act.bunch = { x, y, angle: -d * (0.66 - 0.62 * lift - 0.49 * accept), blooms: options.blooms };
+        act.palms[giver] = [lerp(x + d * 2, d * 22, release), lerp(y + 2, 77, release)];
+        act.palms[1 - giver] = [lerp(-d * 21, x - d * 2, receive), lerp(77, y - 1, receive)];
+        act.tilt[giver] = 0.16 * lift - 0.09 * accept;
+        act.tilt[1 - giver] = 0.045 * receive + 0.085 * accept;
+        act.smile[giver] = p > 0.56 && p < 0.9;
+        act.smile[1 - giver] = p > 0.75;
+        break;
+      }
+      case "warm": {
+        const lift = beat(p, 0.02, 0.56),
+          cover = beat(p, 0.12, 0.65);
+        const rub = Math.sin(beat(p, 0.54, 1) * PI * 3);
+        const inside = lerp(76, 49, lift) + 1.4 * rub;
+        for (const i of [0, 1]) {
+          const d = i ? 1 : -1;
+          act.palms[i] = [d * 1.6 * lift, inside + i * 4 * lift];
+          act.support[i] = [
+            d * (36 - 34 * cover),
+            lerp(76, inside + 5, cover) + d * rub * 2 + 9 * Math.sin(cover * PI),
+          ];
+          act.tilt[i] = lift * (i ? 0.11 : 0.25);
+        }
+        act.soft = [p > 0.56, p > 0.63];
+        break;
+      }
+      case "umbrella": {
+        // The middle of the pole keeps the same grip in both walk directions.
+        const lift = beat(p, 0, 0.33),
+          spread = beat(p, 0.23, 0.88);
+        const bob = walking ? Math.round(Math.cos(phase * 2)) : 0;
+        const x = -2 * lift,
+          y = 76 - 23 * lift + 2 * spread + bob;
+        act.palms = [
+          [x, y],
+          [x + 2 * lift, y + 8 * lift],
+        ];
+        act.canopy = { x, y, spread };
+        act.tilt = [-0.1 * Math.sin(spread * PI), -0.04 * spread];
+        break;
+      }
+      case "lean": {
+        const nest = (act.close = sit * beat(p, 0, 0.82));
+        const rest = sit * beat(p, 0.26, 1);
+        act.away = !!options.away;
+        act.gap -= (act.away ? 8 : 5) * nest;
+        act.tilt = [0.065 * nest, (act.away ? 0.49 : 0.38) * rest];
+        act.down = [0, (act.away ? 7 : 10) * rest];
+        act.soft = [rest > 0.5, rest > 0.34];
+        act.palms = [
+          [0, 76 + 21 * sit],
+          [0, 76 + 21 * sit],
+        ];
+        break;
+      }
+      case "hug": {
+        const embrace = (act.close = beat(p, 0.05, 0.79));
+        const settle = beat(p, 0.6, 1);
+        act.gap -= 16 * embrace;
+        act.tilt = [0.05 * embrace, 0.25 * settle];
+        act.down = [0, 7 * settle];
+        act.soft = [p > 0.52, p > 0.46];
+        act.palms = [
+          [0, 76 - 18 * embrace],
+          [0, 76 - 18 * embrace],
+        ];
+        break;
+      }
+      default:
+        return null;
+    }
+    return act;
+  }
+
+  // Draw at the same native resolution as the cached people. A single
+  // reusable layer keeps the large umbrella outside the small sprite bounds.
+  let propLayer, propKey;
+  function playProps(dst, x, y, s, act, pair, t) {
+    if (!act.bunch && !act.canopy && act.name !== "hug") return;
+    if (!propLayer) {
+      propLayer = document.createElement("canvas");
+      propLayer.width = 184;
+      propLayer.height = 220;
+    }
+    // One cached frame. Reusing the static bouquet or a resting arm saves
+    // path construction on every world redraw, even at high refresh rates.
+    const extra = act.canopy ? [act.canopy.y, Math.round(t * 20)] : act.bunch ? act.bunch.blooms : pair;
+    const key = [act.key, act.scene, extra].join("|");
+    if (propKey !== key) {
+      propKey = key;
+      c = propLayer.getContext("2d");
+      c.clearRect(0, 0, 184, 220);
+      c.lineJoin = c.lineCap = "round";
+      c.save();
+      c.translate(92, 78);
+      if (act.canopy) umbrella(act.canopy, t);
+      if (act.bunch) bouquet(act.bunch);
+      if (act.name === "hug") embraceArms(act, pair);
+      const [, shade, tint] = lights[act.scene] || lights[0];
+      c.globalCompositeOperation = "source-atop";
+      c.globalAlpha = Number(tint) * (act.name === "hug" ? 0.95 : 0.5);
+      c.fillStyle = shade;
+      c.fillRect(-92, -78, 184, 220);
+      c.restore();
+    }
+    dst.save();
+    dst.imageSmoothingEnabled = false;
+    dst.drawImage(propLayer, x - (s * 92) / 128, y - (s * 206) / 128, (s * 184) / 128, (s * 220) / 128);
+    dst.restore();
+  }
+
+  function umbrella({ x, y, spread }, t) {
+    c.translate(x, y);
+    c.rotate(0.033 + spread * 0.018 * Math.sin(t * 1.8));
+    line("M0 -111V12Q0 20 -6 18Q-9 17 -8 13", "#381e33", 4);
+    line("M0 -110V12Q0 19 -6 17Q-8 16 -8 13", "#d68a51", 2.2);
+    line("M-1 -54V-8 M-6 15V14", sun, 1);
+    const open = spread + 0.04 * Math.sin(spread * PI);
+    const w = lerp(5, 71, open),
+      top = -107,
+      rim = lerp(-40, -69, open);
+
+    // Ribs meet at the crown. Each curved wedge unfurls, then the
+    // scalloped edge bounces as its spoke locks in place.
+    const rib = (i) =>
+      [
+        [-w, rim],
+        [-0.56 * w, rim + 3 * open],
+        [0, rim + 4 * open],
+        [0.56 * w, rim + 3 * open],
+        [w, rim],
+      ][i];
+    const join = (i) => {
+      const [rx, ry] = rib(i);
+      return [rx * 0.74, top + (ry - top) * 0.19, rx, ry];
+    };
+    const shades = [
+      ["#e66c50", "#923053"],
+      ["#ffaf70", "#d04644"],
+      ["#e96d4e", "#a82e47"],
+      ["#cb4348", "#742042"],
+    ];
+    for (let i = 0; i < 4; i++) {
+      const [ax, ay, X, Y] = join(i),
+        [bx, by, U, V] = join(i + 1);
+      const dip = (Y + V) / 2 - 9 * open;
+      path(
+        `M0 ${top} Q${ax} ${ay} ${X} ${Y} Q${(X + U) / 2} ${dip} ${U} ${V} Q${bx} ${by} 0 ${top}Z`,
+        grad(0, top, 0, rim + 2, ...shades[i]),
+        "#592039",
+        1.3,
+      );
+      if (open > 0.24) {
+        line(`M${X} ${Y - 2} Q${(X + U) / 2} ${dip - 2} ${U} ${V - 2}`, gold, 1.7);
+        line(`M${X} ${Y - 5} Q${(X + U) / 2} ${dip - 6} ${U} ${V - 5}`, "#67243b", 1);
+        const starX = (X + U) * 0.43,
+          starY = dip - 5;
+        path(`M${starX} ${starY - 3} l1.6 2 2 1 -2 1 -1.6 2 -1.5 -2 -2 -1 2 -1Z`, gold);
+      }
+    }
+    for (let i = 0; i <= 4; i++) {
+      const [ax, ay, X, Y] = join(i);
+      line(`M0 ${top + 1} Q${ax + 1} ${ay} ${X + 1} ${Y - 3}`, i === 0 ? sun : "#f5a46d", 1.1);
+      dot(X, Y, 1.9, "#652736");
+      dot(X, Y - 1, 1.2, gold);
+      if (spread > 0.96 && (i === 0 || i === 4)) {
+        const k = (t * 0.84 + i * 0.37) % 1;
+        if (k < 0.59) {
+          c.globalAlpha = 1 - k / 0.59;
+          dot(X - 3 * k, Y + 2 + 125 * k * k, 1.35, "#cfeaff", 2.8);
+          c.globalAlpha = 1;
+        }
+      }
+    }
+    path("M-4 -105Q0 -112 4 -105L1 -104H-3Z", "#d9783e", "#5c2231");
+    dot(-1, -107, 1.3, sun);
+  }
+  function bouquet({ x, y, angle, blooms }) {
+    c.translate(x, y);
+    c.rotate(angle);
+    const flowers = [
+      ["#6b9ce7", "#363565"],
+      ["#ff94bd", "#a43359"],
+      ["#fff6d3", "#c78537"],
+      ["#b194ef", "#553370"],
+      ["#f66c58", "#952c3b"],
+    ];
+    for (let i = -1; i <= 1; i++) line(`M${i * 1.8} 9 L0 0 L${-i * 9} -17`, "#365133", 2.2);
+    path("M-2 0L-14 -18L-10 -25L10 -22L15 -18L2 0Z", "#a05b3a", "#5f2730");
+    for (const d of [-1, 1]) {
+      c.save();
+      c.scale(d, 1);
+      path("M4 -10Q7 -22 18 -22Q16 -13 4 -10M0 -13Q-4 -25 6 -29Q8 -17 0 -13", "#6d9d4b", "#2a4d39");
+      line("M5 -12L15 -20 M1 -15L5 -25", "#bdd478", 1.2);
+      c.restore();
+    }
+    const display = [
+      [-9, -19],
+      [9, -19],
+      [0, -25],
+    ];
+    for (let i = 0; i < display.length; i++) {
+      const [u, v] = display[i];
+      const id = blooms?.[i] ?? [1, 2, 4][i];
+      const [light, shadow] = flowers[id] || flowers[1];
+      const n = [9, 5, 12, 6, 5][id] || 5;
+      for (let ring = 0; ring < 2; ring++)
+        for (let j = 0; j < n; j++) {
+          const a = (j * 2 * PI) / n,
+            bx = u + 4 * Math.sin(a),
+            by = v + 4 * Math.cos(a);
+          dot(bx, by, (n > 6 ? 2.45 : 3.2) - ring, ring ? light : shadow);
+          if (ring) dot(bx - 0.65, by - 0.9, 0.85, "#fff9e7bc");
+        }
+      dot(u, v, 2.7, "#883128");
+      dot(u, v, 1.9, "#ffb738");
+      dot(u - 0.6, v - 0.6, 1, sun);
+    }
+    path("M-14 -16L3 -7L12 -14L3 -3H-4Z", "#f6b97a", "#793932", 1.35);
+    path("M-3 -3L13 -15L3 -3Z", "#fadfa7", "#794235", 1);
+    line("M-10 -13L2 -6M3 -6L10 -12", sun, 1.1);
+    path(
+      "M0 -3Q-10 -12 -9 -5Q-9 -2 -2 -4L-6 4L-3 3L0 -3L4 5L4 2L8 4L2 -4Q10 -2 8 -6Q8 -9 0 -3Z",
+      "#ce3c51",
+      "#6c273d",
+      1.1,
+    );
+    dot(0, -4, 2.1, "#faad6c");
+  }
+
+  function embraceArms(act, pair) {
+    // Crossing arms are layered over both coats, otherwise the foreground
+    // character would hide their partner's sleeve halfway through the hug.
+    for (const i of [1, 0]) {
+      const f = pair[i],
+        woman = i === 1,
+        d = woman ? -1 : 1,
+        scale = woman ? 0.93 : 1;
+      const u = beat(act.p, i ? 0.16 : 0.02, i ? 0.87 : 0.73);
+      c.save();
+      c.translate(-d * act.gap, 128 * (1 - scale));
+      c.scale(scale * d, scale);
+      const handX = lerp(-6, woman ? 34 : 38, u);
+      const handY = lerp(76, woman ? 55 : 48, u) - (woman ? 0 : 12) * Math.sin(PI * u);
+      const elbow = [lerp(-8, 12, u), lerp(61, woman ? 66 : 57, u)];
+      sleeve(
+        dye(fabrics[f[1]]),
+        dye(tones[f[woman ? 5 : 8]]),
+        handX,
+        handY,
+        true,
+        f[0] === (woman ? 1 : 3),
+        true,
+        true,
+        0,
+        elbow,
+      );
+      c.restore();
+    }
+  }
+
   // Twelve in-between seated poses keep the hands together while the knees bend.
   function seatProgress(pose, amount = 1) {
     return pose === "sit" ? Math.round(Math.min(1, Math.max(0, amount)) * 12) / 12 : 0;
@@ -525,8 +850,11 @@ const Couple = (() => {
     const scene = options.scene ?? 0,
       pose = options.pose ?? (walking ? "walk" : "idle");
     const sit = seatProgress(pose, options.sitProgress),
-      look = pose === "look",
-      joy = pose === "joy";
+      act = options.action,
+      index = +woman,
+      look = act ? act.away && act.close > (woman ? 0.31 : 0.08) : pose === "look",
+      joy = act?.smile[index] || pose === "joy";
+    const liftArms = joy && !act;
     const [rimLight, shade, tint] = lights[scene] || lights[0];
     const cloth = dye(fabrics[p[1]]),
       scarf = dye(fabrics[p[3]]),
@@ -536,10 +864,12 @@ const Couple = (() => {
     phase = (frame * PI) / 24;
     const bob = sit ? Math.round(sit * (woman ? 27 : 29)) : walking ? -Math.round(Math.sin(phase) ** 2 * 2.7) : 0;
     const wind = Math.round(1.7 * Math.sin(t * 2.32 + 0.9) + 1.2 * Math.sin(t * 1.67) + (walking ? -8 : 0));
-    const blink = (t + (woman ? 2.12 : 0.17)) % (woman ? 4.7 : 4.15) < 0.13;
+    const blink = act?.soft[index] || (t + (woman ? 2.12 : 0.17)) % (woman ? 4.7 : 4.15) < 0.13;
     const breath = Math.round(Math.sin(t * 2.11 + (woman ? 1.32 : 0)));
     const nod = Math.round(Math.sin(t * 1.55 + (woman ? 0.58 : 0)));
-    const key = [woman, ...p, scene, pose, sit, frame, blink, breath, nod, wind, inward, joined].join(",");
+    const key = [woman, ...p, scene, pose, sit, frame, blink, breath, nod, wind, inward, joined, act?.key].join(
+      ",",
+    );
     let tile = frames.get(key);
     if (!tile) {
       // Recycle canvases so that a long walk stays under ~6 MiB of raw sprite pixels.
@@ -558,18 +888,31 @@ const Couple = (() => {
       c.lineJoin = c.lineCap = "round";
       c.save();
       c.translate(47, 17 + bob);
-      const feet = [false, true].map((far) => gait(phase, far, woman, walking, sit));
-      const shoulder = walking ? 1 : sit ? 2 * sit + 3 * Math.sin(sit * PI) : joy ? 3 : 0;
+      const feet = [false, true].map((far) => gait(phase, far, woman, walking, sit, act));
+      const shoulder = walking ? 1 : sit ? 2 * sit + 3 * Math.sin(sit * PI) : liftArms ? 3 : 0;
       const arm = (near) => {
+        if (near && act?.name === "hug") return;
         const hold = joined && (near ? inward < 0 : inward > 0);
         const swing = walking ? (near ? 1 : -1) * Math.cos(phase) : 0;
-        const high = joy || sit > 0.5;
+        const high = liftArms || sit > 0.5;
         const reach = lerp(32, 23, sit) / (woman ? 0.93 : 1);
         // Both hands share one world-space point, including while bobbing.
-        const palmHeight = joy ? 52 : 76 + 21 * sit;
+        const palmHeight = liftArms ? 52 : 76 + 21 * sit;
         const Y = 128 - (128 - palmHeight + (options.depth || 0)) / (woman ? 0.93 : 1) - bob;
         const freeX = lerp((near ? -6 : 4) - swing * 14 + nod, 13, sit);
         const freeY = 76 - Math.abs(swing) * 4 - 6 * sit;
+        const mark = hold ? act?.palms[index] : act?.support[index];
+        if (mark) {
+          const scale = woman ? 0.93 : 1;
+          const localX = ((mark[0] + (woman ? -1 : 1) * act.gap) * dir) / scale - (near ? shoulder : 0);
+          const localY = 128 - (128 - mark[1] + (options.depth || 0)) / scale - bob;
+          const lifted = clamp((76 - localY) / 24, 0, 1);
+          sleeve(cloth, skin, localX, localY, near, woman ? p[0] === 1 : p[0] === 3, true, lifted > 0.6, sit, [
+            lerp(near ? -4 : 4, localX, 0.41) - inward * (3 + lifted * 4),
+            lerp(40, localY, 0.5) + 5 + lifted * 8,
+          ]);
+          return;
+        }
         sleeve(
           cloth,
           skin,
@@ -585,11 +928,14 @@ const Couple = (() => {
       if (woman) {
         const tail = p[2] === 1 ? 90 : 72;
         path(
-          `M-16 15 Q-16 35 ${-23 + wind} ${tail * 0.7} L${-21 + wind} ${tail} Q-14 ${tail - 4} -3 ${tail - 2} L-2 17Z`,
+          `M${act ? -8 : -16} ${act ? 25 : 15} Q-16 35 ${-23 + wind} ${tail * 0.7} L${-21 + wind} ${tail} Q-14 ${tail - 4} -3 ${tail - 2} L-2 17Z`,
           scarf[2],
           scarf[0],
         );
-        path(`M-14 21 Q-15 35 ${-22 + wind} ${tail * 0.7} L${-20 + wind} ${tail - 5} L-12 42Z`, scarf[3]);
+        path(
+          `M${act ? -8 : -14} ${act ? 25 : 21} Q-15 35 ${-22 + wind} ${tail * 0.7} L${-20 + wind} ${tail - 5} L-12 42Z`,
+          scarf[3],
+        );
         line(`M-17 42 Q${wind - 17} ${tail * 0.8} ${wind - 19} ${tail - 2}`, scarf[4], 1.3);
       }
       arm(false);
@@ -613,10 +959,12 @@ const Couple = (() => {
       }
       arm(true);
       path("M-6 28 H4 V36 Q-1 35 -6 33Z", skin[2]);
-      c.translate(0, 30 + breath);
-      c.rotate((woman ? -1 : 1) * 0.025 + nod * 0.027 + (joy ? 0.08 : sit ? 0.06 : 0));
+      c.translate(0, 30 + breath + (act?.down[index] || 0));
+      c.rotate(
+        (act?.tilt[index] || 0) + (woman ? -1 : 1) * 0.025 + nod * 0.027 + (liftArms ? 0.08 : sit ? 0.06 : 0),
+      );
       c.translate(0, -30);
-      if (woman) veil(p, scarf, skin, blink, joy, look, wind);
+      if (woman) veil(p, scarf, skin, blink, joy, look, wind, act);
       else manHead(p, skin, blink, joy, look);
       // A warm contour on the side facing the strongest light, changing in winter.
       c.globalCompositeOperation = "source-atop";
@@ -648,14 +996,16 @@ const Couple = (() => {
   }
 
   function together(dst, x, y, s, pair, phase, walking, dir, t, options = {}) {
-    const pose = options.pose ?? (walking ? "walk" : "idle"),
+    const pose = options.gesture === "lean" ? "sit" : (options.pose ?? (walking ? "walk" : "idle")),
       sit = seatProgress(pose, options.sitProgress);
     const scene = options.scene ?? 0;
     walking = pose === "walk";
-    if (pose === "sit") bench(dst, x, y, s);
+    const action = choreography(options, sit, phase, walking);
+    if (pose === "sit" && options.bench !== false) bench(dst, x, y, s);
+    if (action?.canopy) playProps(dst, x, y, s, action, pair || defaults, t);
     for (let i = 0; i < 2; i++) {
       const woman = !!i;
-      const offset = (s * (32 - 9 * sit)) / 128;
+      const offset = (s * (action?.gap ?? 32 - 9 * sit)) / 128;
       const X = x + (woman ? offset : -offset),
         height = s * (woman ? 0.93 : 1);
       const facing = walking ? dir : woman ? -1 : 1;
@@ -671,7 +1021,7 @@ const Couple = (() => {
       dot(0, 0, 29, shade + "38", 3.9);
       dot(-5, -1, 22, shade + "34", 3.5);
       for (const far of [false, true]) {
-        const { x: dx, lift } = gait(angle, far, woman, walking, sit);
+        const { x: dx, lift } = gait(angle, far, woman, walking, sit, action);
         dst.globalAlpha = Math.max(0.08, 0.62 - lift * 0.055);
         dot(dx + 2, 0.2, 11, "#311830", 1.7);
       }
@@ -681,8 +1031,10 @@ const Couple = (() => {
         pose,
         depth,
         sitProgress: sit,
+        action,
       });
     }
+    if (action && !action.canopy) playProps(dst, x, y, s, action, pair || defaults, t);
   }
   return { initial, valid, fields, outfits, apply, selected, together, draw };
 })();

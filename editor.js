@@ -2,13 +2,12 @@
 const feedback = $("feedback");
 let db,
   saveTimer,
-  recorder,
-  recordingTimer,
+  capture,
   revision = 0;
 let mediaBusy = false;
 let pendingDelete = false;
 const mediaControls =
-  "#gallery button,#detailMode,#keep,#newLetter,#illustrations button,#another,#undoNote,#recordFinal,#finalVoice,#eraseFinal,#toCards,#toLooks,#publishPrivate,#showHouse,#steps button,#restoreCard,#prevStep,#nextStep,#slots button,#nextSlot,#voice,#photo,#test,#save,#makeLink,#resetDraft,#clearMedia,#eraseVoice";
+  "#gallery button,#detailMode,#keep,#newLetter,#illustrations button,#another,#undoNote,#personalPanel button,#personalPanel [type=file],#recordFinal,#finalVoice,#eraseFinal,#toCards,#toLooks,#publishPrivate,#visitHome,#showHouse,#steps button,#restoreCard,#prevStep,#nextStep,#slots button,#nextSlot,#voice,#photo,#test,#save,#makeLink,#resetDraft,#clearMedia,#eraseVoice";
 function lockMedia(busy) {
   $$(mediaControls).forEach((b) => (b.disabled = busy));
   $("record").disabled = busy;
@@ -88,7 +87,11 @@ $("form").addEventListener("input", (e) => {
 });
 $("recipient").addEventListener("change", saveDraft);
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden && saveTimer) persist();
+  if (document.hidden) {
+    finishRecording();
+    if (saveTimer) persist();
+    pauseEditorAudio();
+  }
 });
 function deleteCurrent() {
   try {
@@ -136,96 +139,119 @@ $("eraseVoice").onclick = () => {
   saveDraft();
 };
 function finishRecording() {
-  clearInterval(recordingTimer);
-  if (recorder?.state === "recording") {
-    $("record").disabled = $("recordFinal").disabled = true;
-    recorder.stop();
-    recorder.stream.getTracks().forEach((t) => t.stop());
-  }
+  capture?.finish();
 }
 editor.addEventListener("close", () => {
-  $("previewFinal").pause();
+  pauseEditorAudio();
   finishRecording();
-  $("preview").querySelector("audio")?.pause();
   if (saveTimer) persist();
 });
+for (const fold of [$("lettersPanel"), $("personalPanel")]) {
+  fold.addEventListener("toggle", () => {
+    if (fold.open) return;
+    for (const player of fold.querySelectorAll("audio")) player.pause();
+    if (capture && fold.contains(capture.button)) finishRecording();
+  });
+}
 window.addEventListener("pagehide", finishRecording);
-$("eraseFinal").onclick = () => {
-  draft.finalAudio = "";
-  finalPlayer();
-  saveDraft();
-};
-$("record").onclick = () => beginVoice(false);
-$("recordFinal").onclick = () => beginVoice(true);
-async function beginVoice(final) {
-  if (recorder) return finishRecording();
-  const button = $(final ? "recordFinal" : "record"),
-    notice = $(final ? "finalNotice" : "error"),
-    memory = draft.memories[slot];
-  let stream;
-  function clean() {
-    clearInterval(recordingTimer);
-    stream?.getTracks().forEach((t) => t.stop());
-    recorder = null;
-    lockMedia(false);
-    button.classList.remove("live");
-    button.textContent = "Записать голос";
-    preview();
+for (const scene of voiceScenes) {
+  $(scene.erase).onclick = () => {
+    draft[scene.field] = "";
+    $(scene.notice).textContent = "";
+    scenePlayer(scene);
+    saveDraft();
+  };
+  $(scene.record).onclick = () => beginVoice(scene);
+}
+$("record").onclick = () => beginVoice();
+async function beginVoice(scene) {
+  if (capture) return finishRecording();
+  if (mediaBusy) return;
+  const target = voiceDestination(scene),
+    { button, notice } = target,
+    label = button.textContent;
+  let stream,
+    recorder,
+    timer,
+    failed = false;
+  const chunks = [];
+  const request = (capture = { button, finish });
+  function stopTracks() {
+    stream?.getTracks().forEach((track) => track.stop());
   }
-  $("preview").querySelector("audio")?.pause();
-  $("previewFinal").pause();
+  function clean() {
+    clearInterval(timer);
+    stopTracks();
+    if (capture !== request) return;
+    capture = null;
+    button.classList.remove("live");
+    button.textContent = label;
+    lockMedia(false);
+  }
+  function finish() {
+    clearInterval(timer);
+    if (!recorder) {
+      // A late permission grant must not start recording after dismissal.
+      notice.textContent = "";
+      return clean();
+    }
+    button.disabled = true;
+    if (recorder.state === "recording") recorder.stop();
+    stopTracks();
+  }
+  pauseEditorAudio();
   lockMedia(true);
   notice.textContent = "Разрешите доступ к микрофону…";
+  button.disabled = false;
+  button.textContent = "Отменить";
   try {
     if (!window.MediaRecorder || !navigator.mediaDevices?.getUserMedia) throw Error();
     stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    if (!editor.open) return clean();
+    if (capture !== request || !editor.open || document.hidden) return clean();
     const mimeType = ["audio/mp4", "audio/webm;codecs=opus", "audio/ogg;codecs=opus"].find((t) =>
       MediaRecorder.isTypeSupported(t),
     );
     recorder = new MediaRecorder(stream, { ...(mimeType ? { mimeType } : {}), audioBitsPerSecond: 64000 });
-    const chunks = [];
-    let failed = false;
     recorder.onerror = () => {
       failed = true;
-      finishRecording();
+      finish();
     };
-    recorder.ondataavailable = (e) => {
-      if (e.data.size) chunks.push(e.data);
+    recorder.ondataavailable = (event) => {
+      if (event.data.size) chunks.push(event.data);
     };
     recorder.onstop = async () => {
-      stream.getTracks().forEach((t) => t.stop());
-      clearInterval(recordingTimer);
+      clearInterval(timer);
+      stopTracks();
+      button.disabled = true;
+      notice.textContent = "Сохраняем запись…";
       try {
         if (failed || !chunks.length) throw Error();
         const audio = await readAudio(
           new Blob(chunks, { type: (recorder.mimeType || chunks[0].type).split(";")[0] }),
         );
-        if (final) {
-          draft.finalAudio = audio;
-          finalPlayer();
-        } else memory.audio = audio;
+        clean();
+        target.store(audio);
         saveDraft();
+        if (!editor.open || document.hidden) persist();
         notice.textContent = "";
       } catch {
-        notice.textContent = "Не удалось сохранить запись. Попробуйте ещё раз.";
-      } finally {
         clean();
+        notice.textContent = "Не удалось сохранить запись. Попробуйте ещё раз.";
       }
     };
     recorder.start();
     notice.textContent = "";
-    button.disabled = false;
     button.classList.add("live");
     const start = Date.now();
     const tick = () => {
       const elapsed = Math.floor((Date.now() - start) / 1000);
       button.textContent = "Стоп · 0:" + String(Math.min(elapsed, 59)).padStart(2, "0");
-      if (elapsed >= 60) finishRecording();
+      if (elapsed >= 60) finish();
     };
     tick();
-    recordingTimer = setInterval(tick, 250);
+    timer = setInterval(tick, 250);
   } catch {
+    if (capture !== request) return;
     clean();
     notice.textContent = "Микрофон недоступен. Разрешите запись в браузере или добавьте аудиофайл.";
   }

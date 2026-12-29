@@ -1,0 +1,138 @@
+/* Необязательные детали для двоих */
+#personalPanel summary span {
+  flex: 1;
+}
+#personalCount {
+  font-weight: 700;
+  font-size: 13px;
+}
+#personalChoice {
+  max-width: 23rem;
+  margin: 14px 0;
+}
+#personalPanel .personalHint,
+#personalPanel .voiceMoment p {
+  margin: 6px 0 12px;
+  font-size: 15px;
+  line-height: 1.42;
+  color: var(--mute);
+}
+.personalGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 20px;
+  align-items: start;
+}
+.personalGrid label {
+  min-width: 0;
+  margin: 0;
+}
+.personalGrid label small {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+}
+.personalGrid textarea,
+.personalGrid input {
+  scroll-margin-block: 55px;
+}
+.personalGesture {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  align-self: center;
+  cursor: pointer;
+}
+#gentle {
+  flex: none;
+  margin: 0;
+  width: 24px;
+  height: 24px;
+  min-height: 0;
+  accent-color: var(--clay);
+}
+#personalPanel #personalPrivacy {
+  margin: 14px 0 0;
+  font-size: 14px;
+}
+.voiceMoment {
+  min-width: 0;
+  border-top: 1px solid var(--edge);
+  padding-top: 12px;
+}
+#personalPanel .voiceMoment h3 {
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+#personalPanel .voiceMoment p {
+  margin: 6px 0 0;
+}
+#personalPanel .voiceMoment p:empty {
+  display: none;
+}
+#personalPanel .voiceMoment .sampleLine {
+  font:
+    500 16px/1.45 Lora,
+    serif;
+  color: var(--wood);
+  overflow-wrap: anywhere;
+  border-left: 3px solid var(--edge);
+  padding-left: 12px;
+  margin: 2px 0 10px;
+}
+#personalPanel .voiceMoment .files {
+  margin-top: 0;
+  gap: 8px;
+  align-items: stretch;
+}
+#personalPanel .files :is(.btn, .file) {
+  font-size: 15px;
+  padding: 11px 12px;
+  min-height: 44px;
+  margin: 0;
+}
+#personalPanel audio,
+#previewFinal {
+  display: block;
+  width: 100%;
+  margin: 12px 0 0;
+}
+#personalPanel [role="status"],
+#finalNotice {
+  font-weight: 700;
+  font-size: 14px;
+}
+#personalPanel .live,
+#lettersPanel #recordFinal.live {
+  color: #fff;
+  background: var(--clay);
+  font-variant-numeric: tabular-nums;
+}
+#lettersPanel #recordFinal.live {
+  border-radius: 8px;
+  padding: 8px 14px;
+  text-decoration: none;
+}
+#editor .file:has(:disabled) {
+  opacity: 0.55;
+}
+#toFinalVoice {
+  margin-top: 6px;
+}
+@media (max-width: 720px) {
+  .personalGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  #personalChoice {
+    max-width: none;
+  }
+  #personalPanel .files :is(.btn, .file) {
+    flex: 1 1 auto;
+    padding: 10px 8px;
+    font-size: 14px;
+  }
+  #personalPanel .personalHint {
+    font-size: 14px;
+  }
+}

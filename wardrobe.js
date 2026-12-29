@@ -30,9 +30,8 @@ function showStep(i, goingBack = false) {
   $("nextStep").hidden = i === 3;
   $("detailMode").hidden = i !== 0;
   $("keep").hidden = i === 0 || i === 3;
-  $("previewFinal").pause();
+  pauseEditorAudio();
   $("nextStep").textContent = ["Собрать подарок", "К открыткам →", "К письму →", ""][i];
-  $("preview").querySelector("audio")?.pause();
   $("summaryNames").textContent =
     draft.husband + " и " + draft.wife + " · " + (draft.to === "wife" ? "Подарок жене" : "Подарок мужу");
   if (i === 0) syncGallery();
