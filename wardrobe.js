@@ -1,5 +1,5 @@
 "use strict";
-const steps = ["Имена", "Образы", "Открытки", "Письмо"];
+const steps = ["Начало", "Образы", "Открытки", "Подарок"];
 const pages = $$(".wizardPage");
 let stepIndex = 0,
   closetTab = 0,
@@ -13,7 +13,11 @@ function choice(label, fn) {
   b.onclick = fn;
   return b;
 }
-function showStep(i) {
+const trail = [];
+function showStep(i, goingBack = false) {
+  if (i === 0) trail.length = 0;
+  else if (i !== stepIndex && !goingBack) trail.push(stepIndex);
+
   stepIndex = i;
   pages.forEach((p, n) => (p.hidden = n !== i));
   $$("#steps button").forEach((b, n) => {
@@ -21,14 +25,27 @@ function showStep(i) {
     if (n === i) b.setAttribute("aria-current", "step");
     else b.removeAttribute("aria-current");
   });
-  $("progressLabel").textContent = "Шаг " + (i + 1) + " из 4";
+  $("progressLabel").textContent = ["Быстрое создание", "Шаг 2 из 4", "Шаг 3 из 4", "Подарок собран"][i];
   $("prevStep").hidden = i === 0;
   $("nextStep").hidden = i === 3;
-  $("nextStep").textContent = ["Выбрать образы →", "К открыткам →", "К письму →", ""][i];
+  $("detailMode").hidden = i !== 0;
+  $("keep").hidden = i === 0 || i === 3;
+  $("previewFinal").pause();
+  $("nextStep").textContent = ["Собрать подарок", "К открыткам →", "К письму →", ""][i];
   $("preview").querySelector("audio")?.pause();
   $("summaryNames").textContent =
     draft.husband + " и " + draft.wife + " · " + (draft.to === "wife" ? "Подарок жене" : "Подарок мужу");
+  if (i === 0) syncGallery();
   if (i === 1) syncCloset();
+  if (i === 3) {
+    syncSummary();
+    renderHomes();
+  }
+  draft.step = i;
+  if (revision) {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(persist, 400);
+  }
   if (i === 2) preview();
   editor.scrollTop = 0;
   if (editor.open) {
@@ -53,13 +70,18 @@ function validNames() {
   return true;
 }
 function validCards() {
+  if ($("day").validity.badInput) {
+    showStep(2);
+    $("day").reportValidity();
+    return false;
+  }
   const missing = draft.memories.findIndex(
-    (m) => !m.date || m.date.length !== 10 || !m.title.trim() || !m.caption.trim(),
+    (m) => (m.date && !isDay(m.date)) || !m.title.trim() || !m.caption.trim(),
   );
   if (missing < 0) return true;
   showStep(2);
   selectSlot(missing);
-  $("error").textContent = "Заполните дату, заголовок и подпись или верните готовую открытку.";
+  $("error").textContent = "Проверьте заголовок, текст и дату. Дату можно оставить пустой.";
   const m = draft.memories[missing];
   $(!m.title.trim() ? "headline" : !m.caption.trim() ? "caption" : "day").focus();
   return false;
@@ -70,13 +92,45 @@ function advance(i = stepIndex + 1) {
   showStep(i);
 }
 steps.forEach((name, i) => $("steps").append(choice(name, () => advance(i))));
-$("nextStep").onclick = () => advance();
-$("prevStep").onclick = () => showStep(stepIndex - 1);
+$("nextStep").onclick = () => advance(stepIndex === 0 ? 3 : stepIndex + 1);
+$("detailMode").onclick = () => advance(1);
+$("keep").onclick = () => advance(3);
+$("toLooks").onclick = () => showStep(1);
+$("toCards").onclick = () => showStep(2);
+$("resumeDraft").onclick = () => advance(3);
+function syncGallery() {
+  const sel = Couple.selected(draft.look);
+  $("quickOutfit").textContent = sel < 0 ? "Свой образ" : Couple.outfits[sel][0];
+  $$("#gallery button").forEach((b, i) => {
+    b.setAttribute("aria-pressed", sel === i);
+    const previewPair = draft.look.map((values) => values.slice());
+    Couple.apply(previewPair, i);
+    const cell = b.firstChild;
+    const c = cell.getContext("2d");
+    c.clearRect(0, 0, cell.width, cell.height);
+    Couple.together(c, 64, 117, 99, previewPair, 0, false, 1, 1, { scene: 0, pose: "idle" });
+  });
+}
+Couple.outfits.forEach(([name], i) => {
+  const b = choice("", () => {
+    Couple.apply(draft.look, i);
+    syncGallery();
+    saveDraft();
+  });
+  b.title = name;
+  b.setAttribute("aria-label", name);
+  const art = document.createElement("canvas");
+  art.width = 128;
+  art.height = 128;
+  b.append(art);
+  $("gallery").append(b);
+});
+syncGallery();
+$("prevStep").onclick = () => showStep(trail.pop() ?? Math.max(0, stepIndex - 1), true);
 $("restoreCard").onclick = () => {
-  if (!confirm("Вернуть готовый текст и дату этой открытки? Фото и голос сохранятся.")) return;
-  Object.assign(draft.memories[slot], freshGift().memories[slot]);
-  selectSlot(slot);
-  saveDraft();
+  if (!confirm("Вернуть готовый текст открытки? Фото и голос сохранятся.")) return;
+  const { title, caption } = Letters.build(draft).memories[slot];
+  editNote({ title, caption });
 };
 
 function previewLook(index) {
@@ -198,7 +252,7 @@ function portraitScene(canvas, pair, i, t, walking = false) {
   glint.addColorStop(1, "#fff5cf00");
   c.fillStyle = glint;
   c.fillRect(0, 0, w, h);
-  Couple.together(c, x, y, s, pair, t * 9, walking, 1, t);
+  Couple.together(c, x, y, s, pair, t * 9, walking, 1, t, { scene, pose: walking ? "walk" : "idle" });
   pixelHeart(c, x, y - s * (1.17 + 0.02 * Math.sin(t * 2)), Math.ceil(s / 57));
   for (let j = 0; j < 20; j++) {
     const [a, b, d, f] = dots[j];
@@ -212,7 +266,7 @@ function fittingFrame(now) {
   if (
     state.active ||
     document.hidden ||
-    now - lastFrame < 50 ||
+    now - lastFrame < (reduceMotion && !modelWalking ? 145 : 50) ||
     document.body.classList.contains("present") ||
     !$("arrival").hidden
   )

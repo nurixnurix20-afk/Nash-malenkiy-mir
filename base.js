@@ -527,14 +527,7 @@ function makeIllustration(index, ratio) {
 
   for (let i = 0; i < w * h * 0.04; i++) {
     const a = rnd() * 0.07;
-    rect(
-      c,
-      rnd() * w,
-      rnd() * h,
-      1,
-      1,
-      rnd() > 0.5 ? "rgba(255,241,200," + a + ")" : "rgba(46,30,45," + a + ")",
-    );
+    rect(c, rnd() * w, rnd() * h, 1, 1, rnd() > 0.5 ? "rgba(255,241,200," + a + ")" : "rgba(46,30,45," + a + ")");
   }
 
   const result = document.createElement("canvas");
@@ -574,7 +567,7 @@ function readPhoto(file) {
       image.onerror = () => reject(new Error("Этот формат не удалось открыть. Попробуйте JPG, PNG или WebP."));
       image.onload = () => {
         try {
-          const limit = 1800;
+          const limit = 1536;
           const scale = Math.min(1, limit / Math.max(image.naturalWidth, image.naturalHeight));
           const cn = document.createElement("canvas");
           cn.width = Math.max(1, Math.round(image.naturalWidth * scale));
@@ -584,7 +577,7 @@ function readPhoto(file) {
           c.fillRect(0, 0, cn.width, cn.height);
           c.drawImage(image, 0, 0, cn.width, cn.height);
           resolve({
-            src: cn.toDataURL("image/jpeg", 0.9),
+            src: cn.toDataURL("image/jpeg", 0.84),
             ratio: cn.width / cn.height,
             name: file.name,
           });

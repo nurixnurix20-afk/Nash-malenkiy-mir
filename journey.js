@@ -110,6 +110,10 @@ const PathEffects = (() => {
         }
       }
       c.globalAlpha = 1;
+      if (data.cat === false) {
+        c.restore();
+        return;
+      }
       const X = W * 0.31 - offset,
         Y = y + size * 0.055;
       c.translate(Math.round(X), Math.round(Y));
@@ -149,7 +153,7 @@ const PathEffects = (() => {
 })();
 
 let openingPreview = false;
-function presentGift(story, preview = false) {
+function presentGift(story, preview = false, sample = false) {
   openingPreview = preview;
   $("arrival").style.setProperty(
     "--night",
@@ -158,33 +162,46 @@ function presentGift(story, preview = false) {
   const from = story.to === "wife" ? story.husband : story.wife;
   $("dear").textContent = story[story.to] + ", это для тебя";
   $("sender").textContent = "С любовью, " + from;
-  $("closeGift").hidden = !preview;
-  $("openSeal").disabled = false;
-  $("arrival").classList.remove("unsealed");
-  $("arrival").hidden = false;
-  $("arrival").scrollTop = 0;
+  $("closeGift").hidden = !(preview || sample);
+  $("closeGift").setAttribute("aria-label", sample ? "Вернуться к примеру" : "Назад в редактор");
+  const arrival = $("arrival");
+  arrival.dataset.seal = String(story.seal || 0);
+  arrival.classList.remove("unsealed");
+  arrival.hidden = false;
+  arrival.scrollTop = 0;
+  $("openSeal").hidden = false;
+  $("introSheet").hidden = true;
+  $("spoken").textContent =
+    story.intro ||
+    "Давай прогуляемся по нашему маленькому миру. Здесь тебя ждут восемь открыток и письмо от меня.";
   $("openSeal").focus({ preventScroll: true });
-  $("closeGift").onclick = () => {
-    $("arrival").hidden = true;
+  let timer;
+  function leave() {
+    clearTimeout(timer);
+    arrival.hidden = true;
     openingPreview = false;
-    $("editor").showModal();
+  }
+  $("closeGift").onclick = () => {
+    leave();
+    if (sample) $("invite").focus();
+    else $("editor").showModal();
+  };
+  const reveal = () => {
+    clearTimeout(timer);
+    $("openSeal").hidden = true;
+    $("introSheet").hidden = false;
+    $("intoGame").focus({ preventScroll: true });
   };
   $("openSeal").onclick = () => {
-    $("openSeal").disabled = true;
-    $("closeGift").hidden = true;
-    $("arrival").classList.add("unsealed");
-    rustle(1250, 0.3, 0.28);
-    setTimeout(
-      () => {
-        $("arrival").hidden = true;
-        openingPreview = false;
-        startGame(preview ? story : null);
-        $("go").focus({ preventScroll: true });
-      },
-      reduceMotion ? 0 : 1050,
-    );
+    if (arrival.classList.contains("unsealed") || reduceMotion) return reveal();
+    arrival.classList.add("unsealed");
+    paperSound();
+    timer = setTimeout(reveal, 540);
+  };
+  $("intoGame").onclick = () => {
+    leave();
+    startGame(preview || sample ? story : null);
+    if (sample) testing = "example";
+    $("go").focus({ preventScroll: true });
   };
 }
-window.addEventListener("keydown", (e) => {
-  if (openingPreview && e.key === "Escape" && !$("closeGift").hidden) $("closeGift").click();
-});

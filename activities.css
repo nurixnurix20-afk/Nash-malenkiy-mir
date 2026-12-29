@@ -1,0 +1,902 @@
+/* Each vignette occupies the world. The regular walking HUD comes back on exit. */
+#game.in-activity > :not(.activity):not(#world) {
+  visibility: hidden;
+  pointer-events: none;
+}
+.activity {
+  --room: min(96vw, 81dvh, 760px);
+  --night: #332239;
+  --light: #fff7d9;
+  --top: max(12px, env(safe-area-inset-top));
+  --base: max(12px, env(safe-area-inset-bottom));
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  align-items: center;
+  text-align: center;
+  color: var(--light);
+  background: linear-gradient(
+    to bottom,
+    #1b0e2bcb 0%,
+    #25183299 20%,
+    #2b153638 55%,
+    #26193724 70%,
+    #1f122d7d 100%
+  );
+  touch-action: none;
+  overflow: hidden;
+  animation: act-appear 0.32s ease-out;
+}
+.activity button {
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  border: none;
+  opacity: 1;
+  color: inherit;
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+}
+.activity button:focus-visible {
+  outline: 3px solid #fffed4;
+  outline-offset: 3px;
+}
+.activity .act-heading {
+  position: relative;
+  z-index: 4;
+  margin: 0;
+  padding: var(--top) 0 0;
+  background: none;
+  box-shadow: none;
+  text-align: center;
+}
+.activity .act-back,
+.activity .act-volume,
+.activity #skip,
+.activity .act-action {
+  min-height: 44px;
+  min-width: 44px;
+  border-radius: 12px;
+  background: #2c1e39e8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff9dd;
+  font-size: 16px;
+  font-weight: 800;
+  box-shadow:
+    inset 0 0 0 1px #fff1ca5e,
+    0 3px #26132ab5;
+}
+.activity .act-back,
+.activity .act-volume {
+  position: absolute;
+  top: var(--top);
+}
+.activity .act-back {
+  left: max(12px, env(safe-area-inset-left));
+}
+.activity .act-volume {
+  right: max(12px, env(safe-area-inset-right));
+}
+.act-heading h2 {
+  width: calc(100% - 132px);
+  max-width: 860px;
+  margin: clamp(5px, 3.8dvh, 42px) auto 0;
+  font:
+    700 clamp(24px, 4.2vw, 46px) / 1.07 Lora,
+    serif;
+  color: #fff5da;
+  text-align: center;
+  letter-spacing: -0.03em;
+  text-shadow:
+    0 2px 3px #351832,
+    0 3px 14px #2c1029;
+  outline: none;
+}
+.act-heading p {
+  margin: 12px auto 0;
+  width: min(90%, 560px);
+  text-wrap: balance;
+  font:
+    800 clamp(16px, 1.9vw, 19px) / 1.29 Nunito,
+    sans-serif;
+  text-shadow:
+    0 1px 3px #261330,
+    0 2px 10px #24152f;
+}
+.activity footer {
+  display: block;
+  position: relative;
+  width: 100%;
+  margin: 0;
+  padding: 8px 0 var(--base);
+  z-index: 4;
+}
+.activity #skip {
+  padding: 8px 20px;
+  font-size: 15px;
+}
+.act-stage {
+  width: var(--room);
+  height: min(calc(var(--room) * 0.73), 100%);
+  position: relative;
+  margin: 0 auto;
+  z-index: 2;
+  isolation: isolate;
+}
+.act-pos {
+  position: absolute;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  line-height: 1;
+}
+.act-pos .item,
+.act-pos .item ~ .item {
+  display: block;
+  width: 100%;
+  grid-area: 1/1;
+}
+.act-thread {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: -1;
+}
+.act-spark {
+  min-width: 0;
+  min-height: 0;
+  width: 5px;
+  height: 5px;
+  pointer-events: none;
+  z-index: 10;
+  box-shadow: 0 0 7px #ffe991;
+}
+.activity .act-action {
+  background: #fff1cf;
+  color: #632636;
+  padding: 12px 20px;
+  min-width: max-content;
+  box-shadow:
+    0 0 0 3px #5c273d,
+    0 6px #9a5247;
+}
+.activity .act-pos:disabled {
+  opacity: 1;
+}
+@keyframes act-appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes act-glow {
+  50% {
+    filter: brightness(1.35) drop-shadow(0 0 6px #ffffbb);
+  }
+}
+@keyframes act-arrive {
+  from {
+    scale: 0.45;
+    opacity: 0;
+  }
+}
+@keyframes act-bob {
+  50% {
+    transform: translateY(-5px) rotate(3deg);
+  }
+}
+@keyframes act-sway {
+  50% {
+    rotate: -7deg;
+  }
+  75% {
+    rotate: 5deg;
+  }
+}
+@keyframes act-illuminate {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes act-release {
+  to {
+    transform: translateY(-45%);
+    filter: brightness(1.5) drop-shadow(0 -10px 24px #ffc44d);
+  }
+}
+/* Spring. Stems rotate around the ribbon while selected blossoms converge. */
+.task0 {
+  background: linear-gradient(#1b1436e0, #35122d75 51%, #3e2d3340 70%, #201c3a78);
+}
+.task0 .act-stage {
+  height: min(68dvh, calc(var(--room) * 0.94));
+}
+.activity .act-flower {
+  width: 18%;
+  aspect-ratio: 48/74;
+  cursor: pointer;
+  rotate: var(--turn);
+  transform-origin: 50% 80%;
+  transition:
+    rotate 0.45s,
+    top 0.5s ease-out,
+    left 0.5s ease-out;
+  filter: drop-shadow(0 3px 3px #33162d87);
+}
+.act-flower canvas {
+  width: 100%;
+  image-rendering: pixelated;
+}
+.act-flower:not(.picked):before {
+  content: "";
+  position: absolute;
+  inset: -22% -35% 20%;
+  border-radius: 50%;
+  background: radial-gradient(#fff5c3c4, transparent 70%);
+  z-index: -1;
+  animation: act-glow 2.4s infinite;
+}
+.act-flower:nth-child(odd):before {
+  animation-delay: -0.8s;
+}
+.act-wrap {
+  width: 36%;
+  height: 44%;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 1px #3920416e);
+}
+.act-wrap:before,
+.act-wrap:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #ffe3ac;
+  clip-path: polygon(0 19%, 50% 0, 100% 19%, 59% 100%, 41% 100%);
+}
+.act-wrap:after {
+  background: #bf7047;
+  clip-path: polygon(5% 21%, 50% 4%, 95% 21%, 55% 96%, 45% 96%);
+}
+.act-wrap i {
+  position: absolute;
+  inset: 17% 0 0;
+  z-index: 5;
+  clip-path: polygon(4% 12%, 59% 40%, 94% 7%, 59% 100%, 41% 100%);
+  background: linear-gradient(107deg, #ffdfa5 50%, #eba966 51%);
+}
+.act-wrap i:after {
+  content: "";
+  position: absolute;
+  top: 62%;
+  left: 0;
+  right: 0;
+  height: 9%;
+  background: #c95261;
+  border-top: 2px solid #ffe6af;
+}
+.act-wrap.full {
+  z-index: 3;
+}
+.act-wrap.full:before,
+.act-wrap.full:after {
+  opacity: 0;
+}
+.act-wrap.tied i:after {
+  height: 20%;
+  top: 53%;
+}
+/* Five letters on a string, with a heart on the personal one. */
+.activity.task1 {
+  background: linear-gradient(#2c102dda, #2c112c44 60%, #180f2b66);
+}
+.task1 .act-stage {
+  margin-top: -10dvh;
+}
+.cord {
+  stroke-width: 3;
+  color: #6b3b38;
+  filter: drop-shadow(0 -1px #fff2ae) drop-shadow(0 1px 1px #1e1637);
+}
+.act-note {
+  width: 23%;
+  aspect-ratio: 1.55;
+  rotate: var(--tilt);
+  filter: drop-shadow(0 6px 6px #24133978);
+  transition:
+    top 0.32s,
+    left 0.32s,
+    width 0.32s,
+    opacity 0.2s,
+    rotate 0.32s;
+}
+.act-note:before {
+  content: "";
+  background: #b06445;
+  position: absolute;
+  top: -19%;
+  left: 45%;
+  width: 7%;
+  height: 31%;
+  border: 1px solid #692c29;
+  box-shadow: inset 2px 0 #ffce81;
+  z-index: 5;
+}
+.act-note span:not(.heart) {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(#fff4d0, #f6bd86);
+  box-shadow: inset 0 0 0 2px #8f4251;
+  color: #853446;
+  font:
+    700 clamp(18px, 4vw, 36px) / 1 Caveat,
+    cursive;
+  overflow-wrap: anywhere;
+  padding: 4%;
+  text-align: center;
+}
+.act-note:nth-of-type(even) span:not(.heart) {
+  background: linear-gradient(#fff7df, #fab6ae);
+}
+.act-note:not(.opened):after {
+  content: "";
+  position: absolute;
+  inset: 2% 2% 22%;
+  background: #fff3d4;
+  clip-path: polygon(0 0, 100% 0, 50% 83%);
+}
+.act-note .heart {
+  position: relative;
+  z-index: 3;
+  top: 5%;
+  width: 32%;
+  height: auto;
+  aspect-ratio: 1;
+  animation: act-glow 2s infinite;
+}
+.found-note .act-note:not(.chosen),
+.found-note .cord,
+.chosen:before,
+.chosen .heart {
+  opacity: 0 !important;
+}
+.activity .chosen {
+  width: 60%;
+  rotate: 0deg;
+}
+.activity .chosen span:not(.heart) {
+  font-size: clamp(26px, 6vw, 46px);
+  line-height: 1.08;
+}
+.activity .act-seal {
+  width: 14%;
+  min-width: 52px;
+  aspect-ratio: 1;
+  background: #a12e40;
+  border-radius: 50%;
+  border: 4px double #ffbe70;
+  box-shadow: 0 4px #7f2335;
+  animation: act-arrive 0.36s 0.13s backwards;
+}
+.act-seal .heart {
+  width: 67%;
+  height: auto;
+  aspect-ratio: 1;
+}
+/* Shells at the water's edge and a sailing route. */
+.task2 {
+  background: linear-gradient(#0e2843dc, #15386266 32%, #08496c55 58%, #38233783);
+}
+.task2 .act-stage {
+  width: min(89vw, 73dvh, 615px);
+}
+.act-shell {
+  width: 26%;
+  aspect-ratio: 1;
+  filter: drop-shadow(0 4px 2px #30204380);
+  transition: scale 0.32s;
+}
+.act-shell:before {
+  content: "";
+  position: absolute;
+  inset: 19% -6% 0;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(#67e6ec 4%, #e0fffd29 60%, transparent 71%);
+}
+.act-shell .item {
+  transition:
+    scale 0.23s,
+    transform 0.28s,
+    opacity 0.26s;
+}
+.act-shell:not(.turned) .item:nth-child(2) {
+  scale: 0;
+}
+.act-shell.turned .item:nth-child(1) {
+  transform: translateY(-40%) rotateX(68deg);
+  opacity: 0.6;
+}
+.act-shell.turned .item:nth-child(2) {
+  scale: 0.75;
+}
+.act-shell.twins {
+  scale: 0.88;
+  filter: drop-shadow(0 0 7px #fff0a1);
+}
+.act-shell.twins:after {
+  content: "✓";
+  position: absolute;
+  top: 0;
+  right: 0;
+  background: #fff2bf;
+  color: #39465c;
+  padding: 4px;
+  border-radius: 50%;
+  width: 25px;
+  height: 25px;
+  font: 900 15px/17px Nunito;
+}
+.activity.task3 {
+  background: linear-gradient(#44245391 0%, #c95a603a 40%, #bc804900 70%);
+}
+.task3:before,
+.task3:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+}
+.task3:before {
+  background:
+    linear-gradient(#1520479e, #f4856d21 48%, transparent 58%),
+    var(--coast) 66% center/cover no-repeat;
+}
+.task3:after {
+  inset: 45% 0 0;
+  z-index: -1;
+  background:
+    repeating-linear-gradient(175deg, transparent 0 9px, #e6fbff1a 10px 11px, transparent 12px 23px),
+    linear-gradient(transparent, #1a80a8 28%, #0d527a 93%);
+}
+.task3 .act-stage {
+  align-self: end;
+  margin-bottom: 1vh;
+  height: min(47dvh, calc(var(--room) * 0.6));
+}
+.wake {
+  color: #fffce3a8;
+  stroke-dasharray: 3 7;
+  stroke-width: 3;
+}
+.act-ship {
+  width: 25%;
+  z-index: 3;
+  pointer-events: none;
+  scale: var(--scale, 1);
+  filter: drop-shadow(0 6px 2px #1d376c88);
+  transition:
+    top 0.42s ease-in-out,
+    left 0.42s ease-in-out,
+    scale 0.42s;
+}
+.act-ship .item {
+  animation: act-bob 2s infinite;
+}
+.act-buoy {
+  width: 15%;
+  aspect-ratio: 1;
+}
+.act-buoy i,
+.act-drop:after {
+  content: "";
+  width: 37%;
+  aspect-ratio: 1;
+  display: block;
+  clip-path: polygon(
+    39% 0,
+    61% 0,
+    61% 23%,
+    77% 23%,
+    77% 39%,
+    100% 39%,
+    100% 61%,
+    77% 61%,
+    77% 77%,
+    61% 77%,
+    61% 100%,
+    39% 100%,
+    39% 77%,
+    23% 77%,
+    23% 61%,
+    0 61%,
+    0 39%,
+    23% 39%,
+    23% 23%,
+    39% 23%
+  );
+  background: #fff4af;
+}
+.act-buoy:not(:disabled) i {
+  animation: act-glow 1.4s infinite;
+  background: #fffed3;
+  width: 58%;
+}
+.act-buoy:not(:disabled):before {
+  content: "";
+  position: absolute;
+  inset: 12%;
+  border-radius: 50%;
+  border: 2px solid #ffed99;
+  box-shadow:
+    0 0 18px #ffa542,
+    inset 0 0 13px #fff68b;
+}
+.act-buoy.passed {
+  opacity: 0 !important;
+}
+.task3.beacon:after {
+  filter: brightness(1.4);
+  transition: filter 0.6s;
+}
+/* Damp glass and keepsakes. */
+.task4 {
+  background: linear-gradient(#2d172dd9, #321d3e2b 82%, #3016307a);
+}
+.task4 .act-stage {
+  width: min(86vw, 81dvh, 600px);
+  border: 5px solid #753c34;
+  outline: 2px solid #d09157;
+  box-shadow:
+    0 0 0 6px #432335,
+    0 10px 35px #220b29a6;
+  background: #7a96a358;
+  backdrop-filter: blur(3px);
+}
+.task4 canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+}
+.dew,
+.nightcord {
+  color: #fff6e2b0;
+  stroke-width: 2;
+  stroke-dasharray: 5 6;
+  z-index: 0;
+}
+.act-drop {
+  width: 14%;
+  aspect-ratio: 1;
+  filter: drop-shadow(0 1px 4px #813859);
+}
+.act-drop:after {
+  width: 40%;
+  background: #fff7d0;
+}
+.act-drop.dry:after {
+  background: #f64e57;
+  scale: 0.7;
+}
+.heartline {
+  color: #ffdc91;
+  stroke-width: 4;
+  stroke-dasharray: 220;
+  stroke-dashoffset: 220;
+  animation: act-illuminate 0.5s forwards;
+  filter: drop-shadow(0 0 3px #f66);
+  z-index: -1;
+}
+.task4 .heartline {
+  z-index: 2;
+  stroke-width: 6;
+  color: #ff6e62;
+}
+.task4.act-won .act-stage {
+  background: #ffbb7926;
+}
+.task4.act-won canvas {
+  opacity: 0;
+  transition: 0.4s;
+}
+.task5 .act-stage {
+  width: min(92vw, 77dvh, 595px);
+  height: min(63dvh, calc(var(--room) * 0.85));
+}
+.act-case {
+  width: 49%;
+  filter: drop-shadow(0 7px 4px #261338ab);
+}
+.act-case.sway {
+  animation: act-sway 0.38s;
+}
+.act-token {
+  width: 24%;
+  aspect-ratio: 1;
+  filter: drop-shadow(0 3px 5px #34233b);
+  transition:
+    top 0.34s,
+    left 0.34s,
+    scale 0.35s;
+}
+.act-token:not(.moving, .packed) .item {
+  animation: act-bob 2.8s infinite;
+}
+.act-token.moving {
+  transition: none;
+  z-index: 4;
+}
+.act-token.packed {
+  scale: 0.44;
+}
+.task5.act-won .act-case {
+  filter: drop-shadow(0 0 13px #ffdb77);
+}
+/* Aurora, lanterns and a snowdrift. */
+.task6 {
+  background: linear-gradient(#1d1241d4, #131c5166 42%, #20173b26 77%, #22153e6e);
+}
+.task6 .act-stage {
+  margin-top: -7dvh;
+}
+.nightcord {
+  color: #f7d29199;
+  stroke-width: 2;
+}
+.act-lamp {
+  width: 17%;
+  aspect-ratio: 1;
+  filter: brightness(0.58) saturate(0.38) drop-shadow(0 2px 3px #080828);
+  transition: filter 0.25s;
+}
+.act-lamp.lit {
+  filter: drop-shadow(0 0 7px #f2992b) brightness(1.3);
+}
+.act-lamp.lit:before {
+  content: "";
+  position: absolute;
+  inset: -36%;
+  z-index: -1;
+  background: radial-gradient(#ffc454bb, transparent 65%);
+}
+.act-lamp:not(.lit) .item {
+  animation: act-bob 3s infinite;
+}
+.task6.act-won .act-lamp {
+  animation: act-release 0.95s forwards;
+}
+.act-cabin {
+  width: 50%;
+  filter: brightness(0.67) saturate(0.55);
+}
+.act-cabin.lit {
+  filter: brightness(1.36) drop-shadow(0 0 20px #ffcb71);
+  transition: filter 0.55s;
+}
+.act-key {
+  width: 24%;
+  transition:
+    top 0.4s,
+    scale 0.4s,
+    rotate 0.5s;
+  filter: drop-shadow(0 3px 3px #2f1e4c);
+}
+.act-key.turned {
+  scale: 0.5;
+  rotate: 100deg;
+}
+.act-key:not(:disabled) {
+  animation: act-glow 1.7s infinite;
+}
+.act-drift {
+  width: 74%;
+  transition:
+    opacity 0.1s,
+    transform 0.2s;
+}
+.act-drift canvas {
+  width: 100%;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 6px 2px #3a406e7f);
+}
+@media (max-height: 520px) {
+  .activity {
+    --top: max(5px, env(safe-area-inset-top));
+    --base: max(5px, env(safe-area-inset-bottom));
+    --room: min(94vw, 80dvh);
+  }
+  .activity .act-heading h2 {
+    font-size: 22px;
+    margin-top: 1px;
+  }
+  .activity .act-heading p {
+    font-size: 14px;
+    max-width: 65vw;
+    margin-top: 4px;
+  }
+  .activity footer {
+    padding-top: 0;
+  }
+  .task1 .act-stage,
+  .task6 .act-stage {
+    margin-top: 0;
+  }
+  .activity .act-action {
+    padding: 8px 12px;
+  }
+  .task0 .act-stage {
+    height: min(90%, 62dvh);
+  }
+}
+@media (max-height: 380px) {
+  .activity .act-heading h2 {
+    display: none;
+  }
+  .activity .act-heading p {
+    margin-top: 10px;
+    min-height: 42px;
+  }
+}
+.task2:before,
+.task7:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -3;
+  background:
+    linear-gradient(#041540d9, #08213c00 66%),
+    var(--coast) 67% top/auto 74% no-repeat,
+    #1971a2;
+}
+.task7:before {
+  background:
+    linear-gradient(#0b174586, transparent 58%),
+    var(--mountains) 40% top/auto 96% no-repeat,
+    #193b71;
+}
+.act-shore {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 62%;
+  image-rendering: pixelated;
+  z-index: -1;
+  pointer-events: none;
+}
+.task2 .act-shore {
+  height: 59%;
+}
+.task3 .act-shore {
+  height: 57%;
+}
+.task7 .act-shore {
+  height: 41%;
+  z-index: -1;
+}
+.task2 .act-stage {
+  align-self: end;
+  margin-bottom: 1vh;
+  height: min(34dvh, calc(var(--room) * 0.6));
+}
+.task7 .act-stage {
+  align-self: end;
+  height: min(68dvh, calc(var(--room) * 1.12));
+  margin-bottom: 2vh;
+}
+.task7 .act-cabin {
+  width: 63%;
+  filter: drop-shadow(0 6px 3px #344c77a6) brightness(0.77) saturate(0.72);
+}
+.task7 .act-cabin.lit {
+  filter: drop-shadow(0 0 15px #ffd577) brightness(1.3);
+}
+.task2 .act-shell {
+  filter: drop-shadow(0 4px 1px #92563e87);
+}
+.task2 .act-shell:before {
+  display: none;
+}
+.task2 .act-shell.turned:not(.twins) {
+  filter: drop-shadow(0 0 11px #ee864a);
+}
+.task2 #skip {
+  background: #572f37;
+  color: #ffefcf;
+}
+.task3:after {
+  display: none;
+}
+.task3.beacon .act-shore {
+  filter: brightness(1.3);
+  transition: filter 0.6s;
+}
+.task3.beacon .act-ship {
+  translate: -50% -150%;
+  transition: 0.74s;
+}
+.task4 .act-leaf {
+  width: 18%;
+  opacity: 0.24;
+  transition:
+    opacity 0.32s,
+    scale 0.45s;
+}
+.task4.act-won .act-leaf {
+  opacity: 1;
+  scale: 1.28;
+}
+.task6 .act-stage {
+  margin-top: -17dvh;
+}
+.task1 .act-stage {
+  margin-top: -16dvh;
+}
+.task5 .act-stage {
+  margin-top: -9dvh;
+}
+.task5 .act-case,
+.task5 .act-token {
+  filter: drop-shadow(0 6px 3px #32132bbb);
+}
+@media (min-aspect-ratio: 6/5) {
+  .task2:before,
+  .task7:before,
+  .task3:before {
+    background-size: cover;
+    background-position: center 73%;
+  }
+  .task7 .act-stage {
+    width: min(90vw, 61dvh);
+    height: 64dvh;
+  }
+  .task2 .act-stage {
+    width: min(90vw, 61dvh);
+  }
+  .task6 .act-stage,
+  .task1 .act-stage,
+  .task5 .act-stage {
+    margin-top: -2dvh;
+  }
+}
+@media (max-height: 520px) {
+  .task3 .act-stage {
+    height: 43dvh;
+  }
+  .task2 .act-stage {
+    height: 37dvh;
+    margin-bottom: 0;
+  }
+  .task2 .act-shore {
+    height: 70%;
+  }
+  .task7 .act-stage {
+    width: min(90vw, 54dvh);
+    height: 54dvh;
+  }
+}
+
+@media (max-aspect-ratio: 7/10) {
+  .task0 .act-stage {
+    margin-top: -33dvh;
+  }
+  .task5 .act-stage {
+    margin-top: -36dvh;
+  }
+  .task6 .act-stage {
+    margin-top: -32dvh;
+  }
+}

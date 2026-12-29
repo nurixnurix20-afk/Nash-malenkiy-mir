@@ -6,8 +6,11 @@ const pic = (name) => {
   return im;
 };
 const sprites = pic("items.png");
-const phoneHome = pic("mobile-home.webp");
-const scenes = ["0", "1", "2", "3", "garden", "home"].map((n) => pic(n + ".webp"));
+const scenes = [];
+for (const [i, n] of ["0", "1", "2", "3", "garden", "home", "mobile-home"].entries()) {
+  let image;
+  Object.defineProperty(scenes, i, { get: () => (image ??= pic(n + ".webp")) });
+}
 const seasons = ["Весна", "Лето", "Осень", "Зима"],
   places = ["Цветущий сад", "У маяка", "Старый город", "Зимняя долина"];
 const finds = ["цветок", "письмо", "ракушку", "кораблик", "листок", "чемодан", "фонарь", "ключ"];
@@ -115,56 +118,6 @@ function sunset(t) {
   }
   sky.globalAlpha = 1;
 }
-let sound = false,
-  audioTrack = -1;
-const bg = new Audio();
-bg.loop = true;
-bg.volume = 0.48;
-function ambience() {
-  const track = !state.active ? 0 : state.garden ? 3 : state.chapter;
-  if (sound && audioTrack !== track) {
-    audioTrack = track;
-    bg.src = asset(track + ".mp3");
-  }
-  if (sound && !document.hidden) bg.play().catch(() => {});
-  else bg.pause();
-  $$("[data-sound]").forEach((b) => {
-    b.innerHTML =
-      icon(sound ? "volume" : "mute") +
-      (b.classList.contains("audio") ? "<span>Звук " + (sound ? "вкл." : "выкл.") + "</span>" : "");
-    b.setAttribute("aria-pressed", sound);
-  });
-}
-let ac, noise;
-function rustle(freq = 450, time = 0.13, level = 0.22) {
-  if (!ac || !sound) return;
-  const s = ac.createBufferSource(),
-    g = ac.createGain(),
-    f = ac.createBiquadFilter();
-  s.buffer = noise;
-  f.type = "lowpass";
-  f.frequency.value = freq;
-  const now = ac.currentTime;
-  g.gain.value = 0;
-  g.gain.linearRampToValueAtTime(level, now + 0.017);
-  g.gain.exponentialRampToValueAtTime(0.001, now + time);
-  s.connect(f).connect(g).connect(ac.destination);
-  s.start(now, Math.random() * 0.4, time);
-}
-$$("[data-sound]").forEach(
-  (b) =>
-    (b.onclick = () => {
-      sound = !sound;
-      ambience();
-      if (sound && window.AudioContext && !ac) {
-        ac = new AudioContext();
-        noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
-        const a = noise.getChannelData(0);
-        for (let i = 0; i < a.length; i++) a[i] = 2 * Math.random() - 1;
-      }
-      ac?.resume();
-    }),
-);
 function person(c, x, y, kind = 0, step = 0, scale = 1) {
   Couple.draw(c, x, y, 40 * scale, !!kind, kind ? -1 : 1, data.look, step, false, 0, false);
 }
@@ -207,11 +160,19 @@ function frame(now) {
   const dt = clamp((now - previous) / 1000, 0, 0.05);
   if (state.active) {
     updateMovement(dt, now);
-    if (!panel.open || !previous || now - lastBackdrop > 120) {
+    const idle = !state.walking && !state.busy && !state.target;
+    const frameMs = panel.open ? 260 : reduceMotion && idle ? 160 : Activities.active ? 65 : 0;
+    if (!previous || now - lastBackdrop >= frameMs) {
       drawWorld(reduceMotion ? 1 : now * 0.001);
       lastBackdrop = now;
     }
-  } else if (!reduceMotion && cover.getBoundingClientRect().bottom >= 0 && now - previous >= 32)
+  } else if (
+    !reduceMotion &&
+    !document.querySelector("dialog[open]") &&
+    $("arrival").hidden &&
+    cover.getBoundingClientRect().bottom >= 0 &&
+    now - previous >= 32
+  )
     sunset(now * 0.001);
   else if (now - previous < 32) {
     requestAnimationFrame(frame);
@@ -235,8 +196,7 @@ const gardenObjects = [
 let camera = 0.5,
   foot = 0,
   growAt = 0,
-  sceneAt = 0,
-  autoTour = false;
+  sceneAt = 0;
 function view() {
   const w = world.width,
     h = world.height;
@@ -262,11 +222,12 @@ function drawWorld(t) {
   const { vertical, w, h, W, H, top, y, offset, size } = view(),
     c = ctx,
     sc = state.garden ? (state.opened.size === 8 ? 5 : 4) : state.chapter,
-    im = vertical ? phoneHome : scenes[sc];
+    im = vertical ? scenes[6] : scenes[sc];
   const now = performance.now(),
     finish = sc === 5;
   c.fillStyle = ["#a4cedc", "#378ad7", "#5c3a52", "#222565", "#161442", "#161442"][sc];
   c.fillRect(0, 0, w, h);
+  Moments.clear();
   if (!im.naturalWidth) return;
   c.imageSmoothingEnabled = true;
   // Far hills, walking path and near foliage scroll at different speeds.
@@ -362,6 +323,7 @@ function drawWorld(t) {
         Y = id === 3 ? top + H * 0.72 - tree * 0.201 : v * H + top;
       const k = reduceMotion ? 1 : clamp((now - growAt - id * 54) / 620, 0, 1),
         p = 1 - Math.pow(1 - k, 3) + Math.sin(k * Math.PI) * 0.07;
+      Moments.bind(id, x, Y - s * 0.45, Math.max(34, s * 0.4));
       if (id === 3) {
         c.save();
         c.translate(x, Y - s * 0.74);
@@ -478,15 +440,29 @@ function drawWorld(t) {
   }
   const x = clamp(state.pos * W - offset, size * 0.555, w - size * 0.555);
   const walk = state.walking;
+  Moments.environment(c, sc, { w, h, W, H, top, offset, vertical }, t, now);
   PathEffects.draw(c, t, sc, x, { y, w, h, W, H, top, offset, size, vertical });
-  Couple.together(c, x, y, size, data.look, state.walkPhase, walk, state.facing, t);
+  if (Activities.active && (w / h > 0.7 || game.querySelector(".task4"))) return;
+  Couple.together(c, x, y, size, data.look, state.walkPhase, walk, state.facing, t, {
+    scene: sc,
+    pose: walk
+      ? "walk"
+      : Moments.reacting()
+        ? "joy"
+        : finish && Math.abs(state.pos - 0.5) < 0.055
+          ? "sit"
+          : state.garden
+            ? "look"
+            : "idle",
+    sitProgress: reduceMotion ? 1 : clamp((now - sceneAt) / 650, 0, 1),
+  });
   if (!walk && !state.garden && !reduceMotion && now - sceneAt > 5100 && t % 7 < 1.6) {
     c.save();
     c.globalAlpha = Math.sin(((t % 7) * Math.PI) / 1.6);
     pixelHeart(c, x, y - size * (1.09 + 0.11 * (t % 7)), Math.max(1, Math.round(size / 55)));
     c.restore();
   }
-  if (!walk && !state.garden && h > 390 && now - sceneAt < 4900) {
+  if (!walk && !Activities.active && !state.garden && h > 390 && now - sceneAt < 4900) {
     c.save();
     c.globalAlpha = clamp((4900 - now + sceneAt) / 600, 0, 1);
     const px = clamp(h * 0.023, 13, 22);
@@ -550,7 +526,7 @@ function stop() {
   state.walking = false;
 }
 function gameBlocked() {
-  return !state.active || panel.open || state.busy;
+  return Activities.active || !state.active || panel.open || state.busy;
 }
 function startGame(custom = null, reset = false) {
   testing = !!custom;
@@ -569,27 +545,33 @@ function enter(ch, garden = false, fade = true) {
   stop();
   state.busy = true;
   const id = ++transition;
+  const scene = garden ? (state.opened.size === 8 ? (world.width / world.height < 0.88 ? 6 : 5) : 4) : ch;
+  scenes[scene].decode().catch(() => {});
+  Moments.begin();
   game.classList.toggle("changing", fade);
-  setTimeout(
-    () => {
-      if (transition !== id) return;
-      PathEffects.clear();
-      state.walkPhase = Math.PI / 2;
-      state.garden = garden;
-      state.chapter = ch;
-      state.facing = ch % 2 ? 1 : -1;
-      camera = state.pos = 0.5;
-      sceneAt = growAt = performance.now();
-      autoTour = garden && state.opened.size > 0;
-      ambience();
-      hud();
-      game.classList.remove("changing");
-      state.busy = false;
-    },
-    fade && !reduceMotion ? 390 : 0,
-  );
+  const reveal = () => {
+    if (transition !== id) return;
+    PathEffects.clear();
+    state.walkPhase = Math.PI / 2;
+    state.garden = garden;
+    state.chapter = ch;
+    state.facing = ch % 2 ? 1 : -1;
+    const latest = [...state.opened].at(-1);
+    const focus = [0.225, 0.178, 0.265, 0.182, 0.814, 0.56, 0.45, 0.5];
+    camera = state.pos = garden && state.opened.size < 8 ? (focus[latest] ?? 0.5) : 0.5;
+    sceneAt = growAt = performance.now();
+    ambience();
+    if (garden && nextChapter() < 4) scenes[nextChapter()].decode().catch(() => {});
+    hud();
+    game.classList.remove("changing");
+    state.busy = false;
+    lastBackdrop = 0;
+  };
+  if (fade && !reduceMotion) setTimeout(reveal, 390);
+  else reveal();
 }
 function exitGame() {
+  Activities.close();
   ++transition;
   game.hidden = true;
   state.active = false;
@@ -623,7 +605,10 @@ function hud() {
     n = state.opened.size,
     done = n === 8,
     ids = remaining();
-  $("chapter").textContent = g ? (done ? "Мы дома" : "Наш сад") : seasons[ch] + " · " + (ch + 1) + "/4";
+  $("hiddenStar").hidden = g;
+  $("chapter").textContent = g
+    ? data.homeName || (done ? "Мы дома" : "Наш сад")
+    : seasons[ch] + " · " + (ch + 1) + "/4";
   $("chapter").setAttribute("aria-label", "О путешествии и управлении");
   $("score").textContent = n + "/8";
   $("house").innerHTML = icon(g ? "back" : "home");
@@ -663,7 +648,7 @@ function hud() {
         .join("") +
       "</div>"
     : "<strong>" +
-      places[ch] +
+      escapeText(Moments.mood(data, ch)) +
       "</strong><span>" +
       (ids.length === 2
         ? "Коснитесь находки или идите к ней"
@@ -719,7 +704,6 @@ function updateMovement(dt, now) {
   const { W, size } = view();
   let direction = state.manual,
     speed = Math.min(0.248, (1.58 * size) / W);
-  if (direction || state.target !== null) autoTour = false;
   if (state.target !== null) {
     const distance = state.target - state.pos;
     direction = Math.sign(distance);
@@ -742,7 +726,7 @@ function updateMovement(dt, now) {
     state.walkPhase += (Math.abs(state.pos - before) * W * Math.PI) / (size * 0.37);
     state.facing = Math.sign(state.velocity);
     if (Math.floor(previous / Math.PI) !== Math.floor(state.walkPhase / Math.PI) && now - foot > 160) {
-      rustle(state.chapter === 1 ? 260 : 670, 0.14, 0.24);
+      stepSound(state.garden ? 4 : state.chapter);
       PathEffects.footstep();
       foot = now;
     }
@@ -754,12 +738,7 @@ function updateMovement(dt, now) {
           return;
         }
   }
-  let dest = state.pos + direction * 0.026;
-  if (autoTour && !reduceMotion) {
-    const t = (now - sceneAt) * 0.001;
-    dest = 0.5 - 0.31 * Math.sin(Math.min(1, t / 7) * Math.PI * 2);
-    if (t > 7) autoTour = false;
-  }
+  const dest = state.pos + direction * 0.026;
   camera = lerp(camera, dest, 1 - Math.exp(-dt * 5.5));
 }
 function manual(dir) {
@@ -790,6 +769,11 @@ world.onpointerdown = (e) => {
   if (gameBlocked()) return;
   const { W, offset, w } = view(),
     x = (offset + (e.clientX * w) / world.clientWidth) / W;
+  if (
+    state.garden &&
+    Moments.hit((e.clientX * w) / world.clientWidth, (e.clientY * world.height) / world.clientHeight)
+  )
+    return;
   if (!state.garden) for (const i of remaining()) if (Math.abs(x - anchors[i]) < 0.055) return goTo(i);
   stop();
   state.target = clamp(x, 0.09, 0.91);
@@ -884,7 +868,7 @@ function restart() {
   };
 }
 function drawCalendar(month) {
-  const opened = [...state.opened].map((i) => ({ ...data.memories[i], i }));
+  const opened = [...state.opened].map((i) => ({ ...data.memories[i], i })).filter((m) => m.date);
   const months = [...new Set(opened.map((m) => m.date.slice(0, 7)))].sort();
   month = month || months.at(-1);
   const pos = months.indexOf(month),
@@ -896,7 +880,7 @@ function drawCalendar(month) {
       icon("arrow") +
       '</button></div><div id="grid"></div><div id="entries"></div><button id="all" class="link">Все воспоминания</button>',
   );
-  $("month").textContent = new Date(year, num - 1, 1).toLocaleDateString("ru-RU", {
+  $("month").textContent = new Date(month + "-01T12:00:00").toLocaleDateString("ru-RU", {
     month: "long",
     year: "numeric",
   });
@@ -912,7 +896,7 @@ function drawCalendar(month) {
     el.textContent = day;
     grid.append(el);
   });
-  const start = (new Date(year, num - 1, 1).getDay() + 6) % 7,
+  const start = (new Date(month + "-01T12:00:00").getDay() + 6) % 7,
     days = new Date(year, num, 0).getDate();
   const group = opened.filter((m) => m.date.startsWith(month)).sort((a, b) => a.date.localeCompare(b.date));
   function entries(list) {
@@ -964,7 +948,7 @@ function album() {
             "<span>" +
             escapeText(state.opened.has(i) ? m.title : seasons[i >> 1]) +
             "<small>" +
-            (state.opened.has(i) ? dateText(m.date) : "Ещё не открыто") +
+            (state.opened.has(i) ? (m.date ? dateText(m.date) : seasons[i >> 1]) : "Ещё не открыто") +
             "</small></span>" +
             icon(state.opened.has(i) ? "arrow" : "lock") +
             "</button>",
@@ -972,7 +956,7 @@ function album() {
         .join("") +
       '</div><button class="link" id="restart">Начать сначала</button>',
   );
-  $("calendar").hidden = !state.opened.size;
+  $("calendar").hidden = ![...state.opened].some((i) => data.memories[i].date);
   $("calendar").onclick = () => drawCalendar();
   $$("[data-entry]").forEach((b, i) => (b.onclick = () => memory(i, true, album)));
   $("restart").onclick = restart;
@@ -982,14 +966,12 @@ function stopVoice() {
   if (reading && window.speechSynthesis) window.speechSynthesis.cancel();
   reading = false;
   $$("audio").forEach((el) => el.pause());
-  bg.volume = 0.48;
+  duckVoice(false);
 }
 function listen(m) {
   if (m.audio) {
     const el = $("player");
     el.src = m.audio;
-    el.onplay = () => (bg.volume = 0.1);
-    el.onpause = () => (bg.volume = 0.48);
     el.onerror = () => el.replaceWith("Запись недоступна на этом устройстве.");
     return;
   }
@@ -1014,12 +996,12 @@ function listen(m) {
     }
     msg.voice = ru;
     reading = true;
-    bg.volume = 0.12;
+    duckVoice(true);
     b.classList.add("playing");
     msg.onend = () => {
       reading = false;
       b.classList.remove("playing");
-      bg.volume = 0.48;
+      duckVoice(false);
     };
     msg.onerror = (e) => {
       msg.onend();
@@ -1039,11 +1021,9 @@ function postcard(m) {
   return (
     '<figure class="post"><img alt="Открытка" src="' +
     escapeText(memorySrc(m)) +
-    '"><small>' +
-    escapeText(dateText(m.date)) +
-    " · " +
-    new Date(m.date + "T12:00:00").getFullYear() +
-    "</small><h3>" +
+    '">' +
+    (m.date ? "<small>" + escapeText(dateText(m.date)) + " · " + m.date.slice(0, 4) + "</small>" : "") +
+    "<h3>" +
     escapeText(m.title) +
     "</h3><p>" +
     escapeText(m.caption) +
@@ -1051,15 +1031,22 @@ function postcard(m) {
   );
 }
 function memory(i, replay = false, back = closePanel) {
+  paperSound();
   const m = data.memories[i];
   if (!replay) {
     state.opened.add(i);
     remember();
+    // Warm up the approaching garden behind the postcard.
+    if (!remaining().length) {
+      const n = state.opened.size === 8 ? (world.width / world.height < 0.88 ? 6 : 5) : 4;
+      scenes[n].decode().catch(() => {});
+    }
     hud();
   }
   const finish = () => {
     if (replay) return back();
     closePanel();
+    Moments.joy();
     if (!remaining().length) enter(state.chapter, true);
   };
   show(
@@ -1086,9 +1073,46 @@ function memory(i, replay = false, back = closePanel) {
     "memory",
   );
   if (m.audio || m.voice) listen(m);
+  const img = panel.querySelector(".post img");
+  img.style.cursor = "zoom-in";
+  img.onclick = () => {
+    img.classList.toggle("zoomed");
+    img.style.cursor = img.classList.contains("zoomed") ? "zoom-out" : "zoom-in";
+  };
   $("ok").onclick = finish;
+  if (replay && state.opened.size > 1) {
+    const ids = [...state.opened].sort((a, b) => a - b);
+    const turn = (d) => memory(ids[(ids.indexOf(i) + d + ids.length) % ids.length], true, back);
+    const nav = document.createElement("div");
+    nav.className = "turns";
+    nav.innerHTML =
+      '<button class="round" aria-label="Предыдущая открытка">' +
+      icon("back") +
+      "</button><span>" +
+      (ids.indexOf(i) + 1) +
+      " из " +
+      ids.length +
+      '</span><button class="round" aria-label="Следующая открытка">' +
+      icon("arrow") +
+      "</button>";
+    nav.firstElementChild.onclick = () => turn(-1);
+    nav.lastElementChild.onclick = () => turn(1);
+    $("ok").before(nav);
+    let touch;
+    const card = panel.querySelector(".post");
+    card.ontouchstart = (e) => {
+      touch = e.touches.length === 1 ? e.touches[0] : null;
+    };
+    card.ontouchend = (e) => {
+      if (!touch) return;
+      const dx = e.changedTouches[0].clientX - touch.clientX,
+        dy = e.changedTouches[0].clientY - touch.clientY;
+      if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) turn(dx < 0 ? 1 : -1);
+    };
+  }
 }
 function finalLetter() {
+  paperSound();
   show(
     '<div class="tag">Наш маленький мир</div>' +
       item(1) +
@@ -1096,229 +1120,37 @@ function finalLetter() {
       escapeText(data[data.to]) +
       '</h3><p class="hand">' +
       escapeText(data.letter) +
-      '</p><div class="heart"></div><div>' +
-      action("Остаться в саду") +
-      '</div><button class="link" id="again">Пройти ещё раз</button>',
+      "</p>" +
+      (data.finalAudio ? '<audio id="player" controls></audio>' : "") +
+      '<div class="heart"></div><div>' +
+      action(data.future ? "Наше будущее" : "Открытка на память") +
+      "</div>",
     closePanel,
     "letter",
   );
-  $("ok").onclick = closePanel;
-  $("again").onclick = restart;
-}
-const games = [
-  ["Лепестки весны", "Соберите три цветка на ветках."],
-  ["Письмо для вас", "Снимите печать с конверта."],
-  ["На берегу", "Откройте все пары одинаковых находок."],
-  ["Бумажный кораблик", "Проведите кораблик к маяку по светящимся точкам."],
-  ["Окно после дождя", "Проведите пальцем или мышью по запотевшему стеклу."],
-  ["Собираем чемодан", "Уложите вещи в том порядке, в котором они показаны сверху."],
-  ["Звёздная тропа", "Соедините звёзды по порядку, касаясь каждой."],
-  ["Ключ от дома", "Поверните ключ, чтобы открыть дверь."],
-];
-function challenge(i) {
-  let complete = false;
-  const [title, hint] = games[i];
-  const later = show(
-    '<div class="tag">' +
-      seasons[state.chapter] +
-      " · " +
-      ((i % 2) + 1) +
-      " / 2</div><h3>" +
-      title +
-      "</h3><p>" +
-      hint +
-      '</p><div id="puzzle" class="p' +
-      i +
-      '"></div><button class="link" id="skip">Пропустить задание</button>',
-    closePanel,
-    "challenge",
-  );
-  const area = $("puzzle");
-  const win = (delay = 540) => {
-    if (complete) return;
-    complete = true;
-    area.classList.add("won");
-    rustle(1100, 0.29, 0.26);
-    later(() => memory(i), delay);
+  if (data.finalAudio) {
+    listen({ audio: data.finalAudio });
+    $("player")
+      .play()
+      .catch(() => {});
+  }
+  $("ok").onclick = () => {
+    if (!data.future) return Moments.end(data);
+    paperSound();
+    show(
+      '<div class="tag">Ещё одна глава</div>' +
+        item(3) +
+        '<h3>Наше будущее</h3><p class="hand">' +
+        escapeText(data.future) +
+        "</p>" +
+        action("Открытка на память"),
+      closePanel,
+      "letter",
+    );
+    $("ok").onclick = () => Moments.end(data);
   };
-  $("skip").onclick = () => win(0);
-  function dot(x, y, label, content, click) {
-    const b = document.createElement("button");
-    b.style.left = x + "%";
-    b.style.top = y + "%";
-    b.ariaLabel = label;
-    b.innerHTML = content;
-    b.onclick = () => {
-      if (!complete) {
-        rustle();
-        click(b);
-      }
-    };
-    area.append(b);
-    return b;
-  }
-  function scene(k) {
-    area.style.backgroundImage = 'url("' + asset(k + ".webp") + '")';
-  }
-  if (i === 0) {
-    scene(0);
-    let n = 0;
-    [
-      [20, 33],
-      [50, 68],
-      [79, 24],
-    ].forEach(([x, y]) =>
-      dot(x, y, "Цветок", item(0), (b) => {
-        b.disabled = true;
-        b.classList.add("picked");
-        if (++n === 3) win();
-      }),
-    );
-  } else if (i === 1) {
-    area.innerHTML = '<div class="paper">Для тебя</div>';
-    dot(50, 53, "Открыть письмо", '<span class="heart"></span>', (b) => {
-      b.classList.add("picked");
-      win(820);
-    });
-  } else if (i === 2) {
-    let first = null,
-      busy = false,
-      pairs = 0;
-    const cards = [2, 2, 0, 0, 3, 3];
-    for (let n = 5; n > 0; n--) {
-      const j = Math.floor(Math.random() * (n + 1));
-      [cards[n], cards[j]] = [cards[j], cards[n]];
-    }
-    cards.forEach((v, n) =>
-      dot(0, 0, "Карточка " + (n + 1), "?", (b) => {
-        if (busy || first === b) return;
-        b.innerHTML = item(v);
-        b.dataset.value = v;
-        b.classList.add("flipped");
-        if (!first) {
-          first = b;
-          return;
-        }
-        if (+first.dataset.value === v) {
-          b.disabled = first.disabled = true;
-          first = null;
-          if (++pairs === 3) win();
-        } else {
-          busy = true;
-          later(() => {
-            [first, b].forEach((el) => {
-              el.innerHTML = "?";
-              el.classList.remove("flipped");
-            });
-            first = null;
-            busy = false;
-          }, 760);
-        }
-      }),
-    );
-  } else if (i === 3 || i === 6) {
-    scene(i === 3 ? 1 : 3);
-    const pts =
-      i === 3
-        ? [
-            [28, 69],
-            [48, 55],
-            [69, 69],
-            [84, 44],
-          ]
-        : [
-            [13, 55],
-            [33, 27],
-            [54, 59],
-            [78, 27],
-            [87, 68],
-          ];
-    let n = 0;
-    area.insertAdjacentHTML(
-      "beforeend",
-      i === 3
-        ? '<div id="boat">' + item(3) + "</div>"
-        : '<svg viewBox="0 0 100 100" preserveAspectRatio="none"><polyline id="beam" fill="none" stroke="#ffe497" stroke-width="1"/></svg>',
-    );
-    const bs = pts.map(([x, y], j) =>
-      dot(x, y, "Точка " + (j + 1), i === 3 ? "" : j + 1, (b) => {
-        if (j !== n) return;
-        b.className = "lit";
-        b.disabled = true;
-        if (i === 3) {
-          $("boat").style.left = x + "%";
-          $("boat").style.top = y + "%";
-        } else
-          $("beam").setAttribute(
-            "points",
-            pts
-              .slice(0, n + 1)
-              .map((a) => a.join(","))
-              .join(" "),
-          );
-        if (++n === pts.length) return win(740);
-        bs[n].className = "next";
-      }),
-    );
-    bs[0].className = "next";
-  } else if (i === 4) {
-    scene(2);
-    area.innerHTML = item(4) + '<canvas width="360" height="210"></canvas>';
-    const cn = area.querySelector("canvas"),
-      c = cn.getContext("2d");
-    c.fillStyle = "#ceddebf7";
-    c.fillRect(0, 0, 360, 210);
-    for (const [a, b, d] of dots) ellipse(c, a * 360, b * 210, d * 2, 3 * d, "#fff9");
-    c.globalCompositeOperation = "destination-out";
-    let last = null;
-    const cleared = new Set();
-    function wipe(e) {
-      if (complete || !cn.hasPointerCapture(e.pointerId)) return;
-      const box = cn.getBoundingClientRect(),
-        x = ((e.clientX - box.x) * 360) / box.width,
-        y = ((e.clientY - box.y) * 210) / box.height;
-      c.lineWidth = 66;
-      c.lineCap = "round";
-      c.beginPath();
-      c.moveTo(...(last || [x, y]));
-      c.lineTo(x + 0.1, y);
-      c.stroke();
-      last = [x, y];
-      cleared.add(Math.floor(x / 32) + Math.floor(y / 32) * 20);
-      if (cleared.size >= 14) {
-        cn.style.opacity = 0;
-        win(720);
-      }
-    }
-    cn.onpointerdown = (e) => {
-      last = null;
-      cn.setPointerCapture(e.pointerId);
-      wipe(e);
-    };
-    cn.onpointermove = wipe;
-  } else if (i === 5) {
-    const order = [0, 2, 4];
-    area.innerHTML = '<div class="order">' + order.map(item).join("") + "</div>";
-    let n = 0;
-    [4, 0, 2].forEach((v, j) =>
-      dot(20 + j * 30, 71, finds[v], item(v), (b) => {
-        if (v !== order[n]) {
-          b.animate([{ translate: "-7px" }, { translate: "7px" }, { translate: "0px" }], 210);
-          return;
-        }
-        b.classList.add("picked");
-        b.disabled = true;
-        area.querySelectorAll(".order .item")[n++].classList.add("packed");
-        if (n === 3) win();
-      }),
-    );
-  } else {
-    area.innerHTML = '<span class="door">' + icon("lock") + "</span>";
-    dot(50, 55, "Повернуть ключ", item(7), (b) => {
-      b.style.rotate = "135deg";
-      win(940);
-    });
-  }
 }
-
+function challenge(id) {
+  Activities.start(id, () => memory(id));
+}
 if (window.giftId && !resume().length) presentGift(window.story);

@@ -7,11 +7,12 @@
 <meta property="og:description" content="Четыре времени года, восемь открыток и письмо для самого близкого человека.">
 <meta property="og:image" content="https://nurixnurix20-afk.github.io/Nash-malenkiy-mir/assets/cover.webp">
 <meta property="og:type" content="website">
-<script>if (/^#gift[12]=/.test(location.hash)) document.documentElement.classList.add("giftLoading")</script>
+<script>if (/^#(?:gift[123]|private)=/.test(location.hash)) document.documentElement.classList.add("giftLoading")</script>
 <meta name="theme-color" content="#fff7e9">
 <title>Наш маленький мир · Семья в Исламе</title>
 <meta name="description" content="Создайте игру в подарок мужу или жене. Четыре времени года, ваши фотографии, письма и голос в уютном пиксельном мире.">
-<link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="style.css?v=2.0">
+<link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="style.css?v=3.0">
+<link rel="stylesheet" href="activities.css"><link rel="stylesheet" href="studio.css">
 </head><body>
 <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
   <symbol id="i-heart" viewBox="0 0 13 12">
@@ -49,19 +50,19 @@
     <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>
   </symbol>
   <symbol id="i-book" viewBox="0 0 24 24">
-    <path d="M12 6Q7 2 2 5v15q5-3 10 0 5-3 10 0V5q-5-3-10 1v14M6 9h2m-2 4h2M16 9h2m-2 4h2"/>
+    <path d="M12 6H9V4H2V19H9V21H15V19H22V4H15V6H12V21M5 9H8M5 13H8M16 9H19M16 13H19"/>
   </symbol>
   <symbol id="i-star" viewBox="0 0 24 24">
     <path d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/>
   </symbol>
   <symbol id="i-gift" viewBox="0 0 24 24">
-    <path d="M3 8h18v5H3zM5 13v8h14v-8M12 8v13M12 8Q1 7 6 3q4-2 6 5Zm0 0q11-1 6-5-4-2-6 5Z"/>
+    <path d="M3 8h18v5H3zM5 13v8h14v-8M12 8v13M12 8H7V6H5V3H9V5H12V8H17V6H19V3H15V5H12"/>
   </symbol>
   <symbol id="i-download" viewBox="0 0 24 24">
     <path d="M12 3v13m-5-5 5 5 5-5M4 16v5h16v-5"/>
   </symbol>
 <symbol id="i-down" viewBox="0 0 24 24"><path d="m5 7 7 7 7-7m-14 6 7 7 7-7"/></symbol>
-<symbol id="i-home" viewBox="0 0 24 24"><path d="M2 11 12 3 22 11M5 10v11h14V10M10 21v-7h4v7"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M2 12V10H5V8H8V5H11V3H13V5H16V8H19V10H22V12M5 12V21H10V15H14V21H19V12M17 7V4H19V9"/></symbol>
 <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 10a3 3 0 116 0c0 2-3 2-3 4m0 3v.2"/></symbol>
 </svg>
 <header id="top"><div class="wrap bar">
@@ -86,7 +87,7 @@
 <!-- SITE -->
 <section id="wardrobe" class="wrap block atelier">
 <div class="wardrobeText"><div class="tag">Герои вашей истории</div><h2>Похожи на вас?</h2>
-<p>Примерьте образы для двоих. В редакторе можно изменить одежду, причёску и детали каждого персонажа.</p>
+<p>Выберите один из семи образов для прогулки. Можно поменять даже цвет платка, форму бороды и головной убор.</p>
 <div class="lookNav"><button class="round" id="lookPrev" aria-label="Предыдущий образ"><i data-i="back"></i></button><strong id="lookName" aria-live="polite"></strong><button class="round" id="lookNext" aria-label="Следующий образ"><i data-i="arrow"></i></button></div>
 <button type="button" class="btn dark" id="useLook"><i data-i="heart"></i>Выбрать этот образ</button></div>
 <div class="stage"><canvas id="lookDemo" width="720" height="420" aria-label="Примерка одежды для пары"></canvas><div id="lookDots"></div></div>
@@ -96,8 +97,8 @@
 <p class="intro">Пройдите вместе от цветущего сада до зимних гор. В каждой главе спрятаны два воспоминания. Из них вырастет ваш собственный мир.</p>
 <div id="seasons"></div>
 <div class="feature"><div><div class="tag">Ваш семейный уголок</div><h2>С чего начинается дом?</h2>
-<p>Из первого письма появится скамейка, из поездки к морю — пруд с кувшинками. Когда в окнах зажжётся свет, останется прочитать самое важное письмо.</p>
-<button class="btn dark" id="tour"><i data-i="play"></i>Пройти демо</button></div><img loading="lazy" src="assets/home.webp" alt="Домик под звёздным небом"></div>
+<p>За каждой находкой спрятана открытка. Откроете первую — вырастет яблоня. За ней появится скамейка, потом пруд. А когда в доме зажжётся свет, вас двоих ждёт письмо.</p>
+<button class="btn dark" id="tour"><i data-i="play"></i>Пройти демо</button></div><div class="growSample"><canvas id="sampleGarden" width="760" height="428" aria-label="Ваш сад"></canvas><label for="grow">Открытки <output id="growCount">8 из 8</output></label><input id="grow" type="range" min="0" max="8" value="8" aria-label="Сколько открыток открыто"></div></div>
 </section>
 <section class="tint" id="examples"><div class="wrap block pair">
 <div><div class="tag">Примеры подарков</div><h2>Для самого близкого человека</h2>
@@ -106,16 +107,16 @@
 <div id="sample"></div>
 </div></section>
 <section class="wrap block pair" id="create">
-<div class="boxScene"><button id="box" aria-label="Открыть подарок"><span class="box-shadow"></span><span class="surprise"><span class="heart"></span>Для тебя</span><span class="box-body"></span><span class="box-lid"><i class="bow"></i></span></button><span class="hand">Нажмите на подарок</span></div>
+<div class="boxScene"><button id="box" aria-label="Открыть подарок"><span class="box-shadow"></span><span class="surprise"><span class="heart"></span>Для тебя</span><span class="box-body"></span><span class="box-lid"><i class="bow"></i></span></button><span class="hand">Нажмите на подарок</span><button class="miniLink" id="invite" hidden>Открыть приглашение Амины</button></div>
 <div><div class="tag">Как подарить</div><h2>Соберите свою игру</h2>
-<ol><li>Укажите имена и выберите образы для двоих.</li><li>Оставьте готовые открытки или добавьте свои слова, фото и голос.</li><li>Напишите письмо. Поделитесь ссылкой на игру с открытками или скачайте игру с фото и голосом.</li></ol>
+<ol><li>Введите два имени, выберите образ и повод. Восемь открыток и письмо уже будут готовы.</li><li>Посмотрите игру глазами близкого человека. Любую открытку можно заменить своей.</li><li id="giveHow">Отправьте ссылку на игру с иллюстрациями. Для личных фото и голоса сохраните игру одним файлом.</li></ol>
 <button class="btn coral" data-edit><i data-i="gift"></i>Создать подарок</button></div>
 </section>
 <section id="faq" class="tint"><div class="wrap block"><h2>Частые вопросы</h2>
-<details><summary>Сколько времени займёт прогулка?</summary>Обычно около пяти минут. Таймеров нет, а любую загадку можно пропустить. Если браузер разрешает локальное хранение, он запомнит, какие открытки уже открыты.</details>
+<details><summary>Сколько времени займёт прогулка?</summary>Зависит от того, как долго вы гуляете и читаете письма. Таймеров нет, а любую загадку можно пропустить. Если браузер разрешает локальное хранение, он запомнит, какие открытки уже открыты.</details>
 <details><summary>Обязательно добавлять восемь фотографий?</summary>Нет. Вместо снимков можно оставить рисованные открытки. Готовые подписи можно оставить или заменить своими.</details>
 <details><summary>Как открыть игру на телефоне?</summary>Для игры без вложений просто отправьте ссылку. Скачанный HTML нужно открыть именно в браузере. Некоторые мессенджеры и приложение «Файлы» на iPhone показывают только статичный просмотр. В таком случае откройте файл на компьютере или разместите его на закрытом сайте.</details>
-<details><summary>Где хранятся фотографии и голос?</summary>При создании игры материалы обрабатываются на вашем устройстве. После скачивания они находятся внутри HTML без шифрования. Передавайте подарок только тому, кому доверяете. Черновик сохраняется в этом браузере. На общем устройстве удалите его после отправки. Текстовая ссылка содержит саму историю. Любой, у кого она есть, сможет прочитать её.</details>
+<details id="dataTerms"><summary>Где хранятся фотографии и голос?</summary>При создании игры материалы обрабатываются на вашем устройстве. После скачивания они находятся внутри HTML без шифрования. Передавайте подарок только тому, кому доверяете. Черновик сохраняется в этом браузере. На общем устройстве удалите его после отправки. Текстовая ссылка содержит саму историю. Любой, у кого она есть, сможет прочитать её.</details>
 </div></section>
 <footer class="wrap bar"><a class="brand" href="#top"><span class="heart"></span>Семья в Исламе</a><a href="#top">Наверх ↑</a></footer>
 <dialog id="editor" aria-label="Создать подарок">
@@ -123,11 +124,19 @@
 <div class="row"><strong class="tag" id="progressLabel">Шаг 1 из 4</strong><button class="round" type="button" aria-label="Закрыть" id="edClose"><i data-i="close"></i></button></div>
 <div id="steps" aria-label="Этапы создания подарка"></div>
 <section class="wizardPage" id="namesPage">
-<div class="introCouple"><canvas id="namesArt" width="720" height="280" aria-label="Супруги на прогулке"></canvas></div>
-<h2>Это мы</h2>
-<div class="hint">Как вас зовут и кому достанется подарок?</div>
-<div class="inputs"><label>Имя мужа<input required id="husband" maxlength="24"></label><label>Имя жены<input required id="wife" maxlength="24"></label>
-<label>Подарок<select id="recipient"><option value="wife">Жене</option><option value="husband">Мужу</option></select></label></div>
+<div class="studioTitle"><h2>Подарок для двоих</h2><button type="button" class="miniLink" id="resumeDraft" hidden>Продолжить</button></div>
+<div class="quickBody">
+<div class="quickImage"><canvas id="namesArt" width="650" height="448" aria-label="Ваша пара"></canvas><span id="pairLabel"></span></div>
+<div class="quickFields">
+<div id="roles" class="switch" aria-label="Для кого подарок"><button type="button" data-to="wife">Жене</button><button type="button" data-to="husband">Мужу</button></div>
+<select hidden id="recipient" aria-label="Получатель"><option value="wife">Жене</option><option value="husband">Мужу</option></select>
+<div class="twoNames"><label>Имя мужа<input required id="husband" placeholder="Юсуф" maxlength="24" autocomplete="off"></label>
+<label>Имя жены<input required id="wife" placeholder="Амина" maxlength="24" autocomplete="off"></label></div>
+<label>Что хочется сказать?<select id="theme"></select></label>
+<div id="openerSample"></div>
+</div>
+<div class="outfits"><div class="row"><strong>Ваш образ</strong><span id="quickOutfit"></span></div><div id="gallery" aria-label="Готовые образы"></div></div>
+</div>
 </section>
 <section class="wizardPage" hidden>
 <h2>Ваши персонажи</h2>
@@ -148,31 +157,57 @@
 <p class="hint">Восемь открыток уже готовы. Выберите любую, чтобы добавить свою историю.</p>
 <div class="row"><strong id="counter"></strong><button type="button" id="nextSlot">Следующая →</button></div><div id="slots"></div><div class="editgrid">
 <div><label>Название воспоминания<input id="headline" maxlength="52" required></label>
-<label>Дата<input type="date" id="day" min="0001-01-01" max="9999-12-31" required></label>
+<label>Дата · по желанию<input type="date" id="day" min="0001-01-01" max="9999-12-31"></label>
 <label>Подпись<textarea id="caption" rows="3" maxlength="450" required></textarea></label>
+<div class="row textControls"><button type="button" class="miniLink" id="another">Подобрать другой текст</button><button type="button" class="miniLink" id="undoNote" hidden>Отменить</button></div>
+<details class="fold"><summary>Заменить иллюстрацию</summary><div id="illustrations"></div></details>
 <div class="files"><label class="file"><i data-i="upload"></i> Фото<input type="file" id="photo" accept="image/*"></label>
 <label class="file"><i data-i="volume"></i> Аудиофайл<input type="file" id="voice" accept="audio/*"></label><button type="button" id="clearMedia">Убрать фото</button></div>
 <div class="files"><button type="button" class="btn dark" id="record">Записать голос</button><button type="button" id="eraseVoice" hidden>Убрать голос</button></div>
-<small>Запись до минуты · Фото до 15 МБ · Аудио до 10 МБ<br>Фото и звук сохранятся только в скачанном файле.</small>
+<small>Запись до минуты · Фото до 15 МБ · Аудио до 10 МБ<br>В текстовую ссылку фото и голос не войдут.</small>
 <button type="button" class="link" id="restoreCard">Вернуть готовый текст</button><p role="alert" id="error"></p></div><div id="preview"></div></div>
 </section>
 <section class="wizardPage" hidden>
-<h2>Письмо и подарок</h2>
+<h2>Ваш подарок готов</h2>
 <p class="hint" id="summaryNames"></p>
-<label>Письмо в финале<textarea id="letter" rows="5" maxlength="2400" required></textarea></label>
-<button type="button" class="btn coral" id="makeLink">Создать ссылку</button>
-<p class="privacy" id="shareNote">В ссылке сохранятся ваши персонажи, тексты и рисованные открытки. Фото и голос доступны в скачанной игре. Любой, у кого есть ссылка, сможет открыть подарок.</p>
+<div class="readyPreview">
+<div class="gardenPreview"><canvas id="homeView" width="760" height="428" aria-label="Финал прогулки"></canvas></div>
+<div class="readyText"><div class="tag" id="themeTitle"></div><strong id="introName"></strong><p id="introExcerpt"></p>
+<button type="button" class="btn dark" id="test"><i data-i="play"></i>Посмотреть подарок</button></div>
+</div>
+<details class="fold" id="lettersPanel"><summary>Обращение и финальное письмо</summary>
+<label>После открытия конверта<textarea id="intro" rows="3" maxlength="360"></textarea></label>
+<label>Письмо в финале<textarea id="letter" rows="6" maxlength="2400" required></textarea></label>
+<button type="button" id="newLetter" class="miniLink">Подобрать другой текст</button>
+<label>Наше будущее · по желанию<textarea id="future" rows="3" placeholder="О чём вы мечтаете вдвоём?" maxlength="800"></textarea></label>
+<div class="row"><strong>Голос в финале</strong><button type="button" id="recordFinal" class="miniLink">Записать голос</button></div>
+<div class="files"><label class="file">Выбрать аудио<input type="file" id="finalVoice" accept="audio/*"></label><button type="button" class="miniLink" id="eraseFinal" hidden>Убрать запись</button></div>
+<audio id="previewFinal" controls hidden></audio><p id="finalNotice" role="status"></p></details>
+<details class="fold" id="designPanel"><summary>Домик и оформление</summary>
+<label>Название вашего уголка<input id="homeName" maxlength="36" placeholder="Наш маленький мир"></label>
+<div class="twoNames"><label>Вечер в саду<select id="garden"><option>Тёплые огни</option><option>Цветущая яблоня</option><option>Первый снег</option></select></label>
+<label>Конверт<select id="seal"><option>Мёд и роза</option><option>Шалфей</option><option>Сумерки</option></select></label></div>
+<label class="pet"><input id="cat" type="checkbox" checked> Кот в саду</label>
+<button type="button" class="miniLink" id="showHouse">Посмотреть итоговую открытку</button>
+</details>
+<div class="row editShort"><button type="button" id="toLooks">Изменить пару</button><button type="button" id="toCards">Открытки, фото и голос</button></div>
+<div id="privateOptions" hidden><label>Код для получателя · необязательно<input type="password" id="pass" autocomplete="new-password" maxlength="128" placeholder="От 8 символов"></label>
+<p class="privacy" id="storageTerms"></p><button type="button" id="publishPrivate" class="btn coral">Создать защищённую ссылку</button><div id="receipt" hidden></div></div>
+<button type="button" class="btn coral" id="makeLink">Ссылка без вложений</button>
+<p class="privacy" id="shareNote">В ссылку войдут ваши персонажи, тексты и рисованные открытки. Фото и голос доступны в скачанной игре. Любой, у кого есть ссылка, сможет открыть подарок.</p>
 <div id="resultLink" hidden><label>Ссылка на подарок<input readonly id="giftUrl"></label><div class="files"><button type="button" class="btn coral" id="copyLink">Копировать</button><button type="button" class="btn dark" id="sendLink">Поделиться</button></div></div>
-<div class="files"><button type="button" class="btn dark" id="test"><i data-i="play"></i>Проверить игру</button>
-<button type="submit" class="btn dark" id="save"><i data-i="download"></i>Скачать игру</button></div>
+<div class="files">
+<button type="submit" class="btn dark" id="save"><i data-i="download"></i>Скачать игру с вложениями</button></div>
 <p role="status" id="feedback"></p>
 </section>
-<div class="wizardNav"><button type="button" id="prevStep"><i data-i="back"></i> Назад</button>
-<button type="button" id="nextStep" class="btn coral"></button></div>
+<div class="wizardNav"><button type="button" id="detailMode">Настроить подробно</button><button type="button" id="prevStep"><i data-i="back"></i> Назад</button>
+<button type="button" id="keep" class="miniLink">Оставить как есть</button><button type="button" id="nextStep" class="btn coral"></button></div>
 <div class="draftLine"><span><i data-i="lock"></i> <span id="localState">Черновик сохраняется в этом браузере</span></span><button type="button" id="resetDraft">Удалить черновик</button></div>
+<details class="fold" id="manageVault" hidden><summary>Удалить подарок с сервера</summary><div id="owned"></div><label>Номер и ключ удаления<input id="deleteKey" autocomplete="off"></label><button type="button" class="miniLink" id="deleteByKey">Удалить по ключу</button><p id="deleteStatus" role="status"></p></details>
 </form></dialog>
 <!-- END SITE -->
 </main>
+<section id="uncover" hidden><form id="unlock"><h2>Личный подарок</h2><p id="gateMessage"></p><input type="password" id="gateCode" aria-label="Код подарка" autocomplete="off" maxlength="128"><button type="submit" class="btn coral" id="gateSubmit">Открыть</button></form></section>
 <section id="arrival" hidden aria-labelledby="dear">
 <button type="button" class="round" id="closeGift" aria-label="Назад в редактор" hidden><i data-i="close"></i></button>
 <div class="mail">
@@ -181,6 +216,7 @@
 <span class="envelope" aria-hidden="true"><span class="letterPeek"><span class="heart"></span></span><span class="pocket"></span><span class="flap"></span><span class="seal"><span class="heart"></span></span></span>
 <span class="openPrompt">Открыть подарок</span>
 </button>
+<div id="introSheet" hidden><p id="spoken"></p><button class="btn" type="button" id="intoGame">Пойдём вместе</button></div>
 <div id="sender" class="hand"></div>
 </div>
 </section>
@@ -193,8 +229,8 @@
 </div>
 <div id="objective" aria-live="polite"></div><div id="targets"></div>
 <div id="controls"><button id="left" class="glass" aria-label="Идти влево"><i data-i="back"></i></button><button id="go" class="btn"></button><button id="right" class="glass" aria-label="Идти вправо"><i data-i="arrow"></i></button></div>
-<div id="fade"></div>
+<button id="hiddenStar" aria-label="Загадать желание" hidden></button><div id="surpriseText" role="status" hidden></div><div id="fade"></div>
 </section>
 <dialog id="panel"></dialog>
-<script src="story.js"></script><script src="base.js"></script><script src="couple.js?v=2.0"></script><script src="journey.js?v=2.0"></script><script src="game.js?v=2.0"></script><script src="site.js?v=2.0"></script>
-<script src="wardrobe.js?v=2.0"></script><script src="editor.js?v=2.0"></script></body></html>
+<script src="story.js"></script><script src="base.js"></script><script src="sound.js"></script><script src="couple.js?v=3.0"></script><script src="journey.js?v=3.0"></script><script src="activities.js"></script><script src="game.js?v=3.0"></script><script src="keepsake.js"></script><script src="letters.js"></script><script src="vault.js"></script><script src="site.js?v=3.0"></script>
+<script src="wardrobe.js?v=3.0"></script><script src="editor.js?v=3.0"></script><script src="sharing.js"></script></body></html>

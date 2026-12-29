@@ -12,7 +12,7 @@ $("tour").onclick = () => startGame();
 $("seasons").innerHTML = seasons
   .map(
     (s, i) =>
-      '<button class="season"><img loading="lazy" src="' +
+      '<button class="season"><img loading="lazy" data-src="' +
       asset(i + ".webp") +
       '" alt=""><span>' +
       s +
@@ -21,6 +21,18 @@ $("seasons").innerHTML = seasons
       " →</small></span></button>",
   )
   .join("");
+const showSeasons = new IntersectionObserver(
+  (entries, observer) => {
+    for (const entry of entries)
+      if (entry.isIntersecting) {
+        const img = entry.target;
+        img.src = img.dataset.src;
+        observer.unobserve(img);
+      }
+  },
+  { rootMargin: "180px" },
+);
+$$(".season img").forEach((img) => showSeasons.observe(img));
 $$(".season").forEach(
   (b, i) =>
     (b.onclick = () => {
@@ -33,9 +45,11 @@ $$(".season").forEach(
 $("box").onclick = () => {
   const open = $("box").classList.toggle("open");
   $("box").ariaExpanded = open;
-  $("box").nextElementSibling.textContent = open ? "Откройте игру вместе" : "Нажмите на подарок";
+  $("box").nextElementSibling.hidden = open;
+  $("invite").hidden = !open;
   rustle(1100, 0.4);
 };
+$("invite").onclick = () => presentGift(window.story, false, true);
 const samples = window.exampleGifts;
 $("samples").innerHTML = samples
   .map(
@@ -63,58 +77,105 @@ $$("#samples button").forEach(
 );
 $("samples").firstElementChild.click();
 function freshGift() {
-  const today = new Date();
-  const date = new Date(today - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-  const notes = [
-    [
-      "Рядом с тобой",
-      "Знаешь, какой момент дня я люблю? Когда мы снова рядом и можно рассказать, как всё прошло.",
-    ],
-    ["Улыбка", "Иногда мне достаточно вспомнить твою улыбку, чтобы день стал теплее."],
-    ["Наше лето", "Хочу однажды собрать сумку, взять тебя за руку и уехать вдвоём к морю."],
-    ["Ещё пять минут", "Люблю эти пять минут, когда чай уже закончился, а разговор всё ещё хочется продолжать."],
-    [
-      "Спасибо",
-      "Спасибо за мелочи, которые ты делаешь для меня. Я замечаю их, даже когда забываю сказать об этом.",
-    ],
-    ["Вместе", "Когда день не задался, давай напомним друг другу, что мы одна команда."],
-    ["Тихий вечер", "За окном может быть сколько угодно снега. Мне тепло, когда мы вместе."],
-    ["Моя дуа", "Прошу Аллаха беречь наш дом и умножать любовь и милость между нами."],
-  ];
-  return {
+  const d = {
     look: Couple.initial(),
     husband: "",
     wife: "",
     to: "wife",
-    letter: "",
-    memories: notes.map(([title, caption], card) => ({ title, caption, date, card })),
+    theme: 0,
+    homeName: "",
+    garden: 0,
+    seal: 0,
+    cat: true,
+    future: "",
+    finalAudio: "",
+    step: 0,
+    slot: 0,
   };
+  const { intro, letter, memories } = Letters.build(d);
+  return { ...d, intro, letter, memories };
 }
 const draft = freshGift();
 let slot = 0;
 const editor = $("editor");
 const storyFields = { headline: "title", day: "date", caption: "caption" };
+const personal = ["husband", "wife", "intro", "letter", "future", "homeName"];
+const noteUndo = new Map();
+function setCopy(update) {
+  const before = Letters.build(draft);
+  Object.assign(draft, update);
+  if (draft.theme >= 6) draft.theme = draft.to === "wife" ? 7 : 6;
+  const after = Letters.build(draft);
+  for (const key of ["intro", "letter"])
+    if (!draft[key].trim() || draft[key] === before[key]) {
+      draft[key] = $(key).value = after[key];
+    }
+  draft.memories.forEach((m, i) => {
+    for (const key of ["caption", "title"])
+      if (m[key] === before.memories[i][key]) m[key] = after.memories[i][key];
+  });
+  syncSummary();
+  selectSlot(slot);
+}
+function syncSummary() {
+  const d = draft;
+  $("recipient").value = d.to;
+  $$("[data-to]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.to === d.to));
+  $("theme").replaceChildren(
+    ...Letters.labels
+      .map((v, i) => new Option(v, i))
+      .filter((o) => o.value < 6 || +o.value === (d.to === "wife" ? 7 : 6)),
+  );
+  $("theme").value = d.theme;
+  $("openerSample").textContent = d.intro;
+  $("introName").textContent = d[d.to] + ", это для тебя";
+  $("themeTitle").textContent = Letters.labels[d.theme];
+  $("introExcerpt").textContent = d.intro;
+  $("pairLabel").textContent = [d.husband || "Он", d.wife || "Она"].join(" и ");
+  $("summaryNames").textContent =
+    d.husband + " и " + d.wife + " · " + (d.to === "wife" ? "Подарок жене" : "Подарок мужу");
+  $("homeView").dataset.seal = d.seal;
+}
 function prepare() {
-  ["husband", "wife", "letter"].forEach((id) => {
+  noteUndo.clear();
+  for (const id of personal) {
     $(id).value = draft[id];
     $(id).oninput = () => {
-      if (id !== "letter" && draft.letter === defaultLetter) {
-        const people = { ...draft, [id]: $(id).value };
-        defaultLetter = defaultLetterFor(people);
-        draft.letter = $("letter").value = defaultLetter;
+      if (id === "husband" || id === "wife") setCopy({ [id]: $(id).value });
+      else {
+        draft[id] = $(id).value;
+        if (id === "intro") syncSummary();
+        if (id === "homeName") renderHomes();
       }
-      draft[id] = $(id).value;
     };
-  });
-  $("recipient").value = draft.to;
-  $("recipient").onchange = () => {
-    draft.to = $("recipient").value;
-    if ($("letter").value === window.story.letter || $("letter").value === defaultLetter) {
-      defaultLetter = defaultLetterFor(draft);
-      draft.letter = $("letter").value = defaultLetter;
-    }
-    selectSlot(slot);
+  }
+  for (const id of ["garden", "seal"]) {
+    $(id).selectedIndex = draft[id];
+    $(id).onchange = () => {
+      draft[id] = $(id).selectedIndex;
+      syncSummary();
+      renderHomes();
+      saveDraft();
+    };
+  }
+  $("cat").checked = draft.cat;
+  $("cat").onchange = () => {
+    draft.cat = $("cat").checked;
+    renderHomes();
+    saveDraft();
   };
+  $$("[data-to]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        setCopy({ to: b.dataset.to });
+        saveDraft();
+      }),
+  );
+  $("theme").onchange = () => {
+    setCopy({ theme: +$("theme").value });
+    saveDraft();
+  };
+  $("recipient").onchange = () => setCopy({ to: $("recipient").value });
   for (const [id, key] of Object.entries(storyFields))
     $(id).oninput = () => {
       draft.memories[slot][key] = $(id).value;
@@ -133,19 +194,76 @@ function prepare() {
     )
     .join("");
   $$("#slots button").forEach((b, i) => (b.onclick = () => selectSlot(i)));
-  selectSlot(0);
-}
-function defaultLetterFor(d) {
-  const [to, from] = d.to === "wife" ? [d.wife, d.husband] : [d.husband, d.wife];
-  return (
-    (to ? to + ", спасибо" : "Спасибо") +
-    " за то, что мы вместе. Мне хочется и через много лет искать твою руку на прогулке. Пусть Аллах хранит нашу семью.\n\nЛюблю тебя" +
-    (from ? ". " + from : ".")
+  $("illustrations").innerHTML = Array.from(
+    { length: 9 },
+    (_, i) =>
+      '<button type="button" aria-label="Иллюстрация ' +
+      (i + 1) +
+      '"><img loading="lazy" src="' +
+      asset("card" + i + ".webp") +
+      '" alt=""></button>',
+  ).join("");
+  $$("#illustrations button").forEach(
+    (b, i) =>
+      (b.onclick = () => {
+        const m = draft.memories[slot];
+        if (m.photo && !confirm("Заменить ваше фото иллюстрацией?")) return;
+        delete m.photo;
+        m.card = i;
+        preview();
+        saveDraft();
+      }),
   );
+  syncSummary();
+  selectSlot(Number.isInteger(draft.slot) && draft.slot >= 0 && draft.slot < 8 ? draft.slot : 0);
+  finalPlayer();
 }
-let defaultLetter = (draft.letter = defaultLetterFor(draft));
+function finalPlayer() {
+  const el = $("previewFinal");
+  el.hidden = $("eraseFinal").hidden = !draft.finalAudio;
+  if (draft.finalAudio) el.src = draft.finalAudio;
+  else el.removeAttribute("src");
+}
+function editNote(change) {
+  const { title, caption } = draft.memories[slot];
+  noteUndo.set(slot, { title, caption });
+  Object.assign(draft.memories[slot], change);
+  selectSlot(slot);
+  saveDraft();
+}
+$("another").onclick = () => {
+  const { title, caption } = Letters.another(draft, slot);
+  editNote({ title, caption });
+};
+$("undoNote").onclick = () => {
+  Object.assign(draft.memories[slot], noteUndo.get(slot));
+  noteUndo.delete(slot);
+  selectSlot(slot);
+  saveDraft();
+};
+let savedLetter;
+$("newLetter").onclick = () => {
+  if (!savedLetter) {
+    savedLetter = draft.letter;
+    const name = draft[draft.to];
+    const sign = draft.to === "wife" ? "Твой " + draft.husband : "Твоя " + draft.wife;
+    draft.letter =
+      name +
+      ", мне хочется, чтобы ты иногда возвращал" +
+      (draft.to === "wife" ? "ась" : "ся") +
+      " сюда. Особенно в те дни, когда у нас мало времени друг на друга.\n\nВот наша скамейка. Садись поближе. Расскажи, как прошёл твой день, а я пока побуду рядом и послушаю.\n\n" +
+      sign;
+    $("newLetter").textContent = "Вернуть мой текст";
+  } else {
+    draft.letter = savedLetter;
+    savedLetter = null;
+    $("newLetter").textContent = "Подобрать другой текст";
+  }
+  $("letter").value = draft.letter;
+  saveDraft();
+};
 function selectSlot(i) {
-  slot = i;
+  slot = draft.slot = i;
   $("counter").textContent = "Открытка " + (i + 1) + " из 8";
   $$("#slots button").forEach((b, n) => {
     b.classList.toggle("active", i === n);
@@ -157,6 +275,8 @@ function selectSlot(i) {
 }
 function preview() {
   const m = draft.memories[slot];
+  $("undoNote").hidden = !noteUndo.has(slot);
+  $$("#illustrations button").forEach((b, i) => b.setAttribute("aria-pressed", !m.photo && m.card === i));
   $("preview").innerHTML =
     '<div class="tag">' +
     seasons[slot >> 1] +
@@ -192,21 +312,25 @@ function readAudio(file) {
     reader.readAsDataURL(file);
   });
 }
-for (const id of ["photo", "voice"])
+for (const id of ["photo", "voice", "finalVoice"])
   $(id).onchange = async (e) => {
+    const notice = $(id === "finalVoice" ? "finalNotice" : "error");
     const file = e.target.files[0];
     if (!file) return;
     const m = draft.memories[slot];
-    $("error").textContent = "Загружаем…";
+    notice.textContent = "Загружаем…";
     lockMedia(true);
     try {
       if (id === "photo") m.photo = (await readPhoto(file)).src;
-      else m.audio = await readAudio(file);
+      else if (id === "finalVoice") {
+        draft.finalAudio = await readAudio(file);
+        finalPlayer();
+      } else m.audio = await readAudio(file);
       saveDraft();
-      $("error").textContent = "";
+      notice.textContent = "";
       preview();
     } catch (err) {
-      $("error").textContent = err.message;
+      notice.textContent = err.message;
     } finally {
       $(id).value = "";
       lockMedia(false);
@@ -215,6 +339,7 @@ for (const id of ["photo", "voice"])
 function check() {
   if (mediaBusy || !validNames() || !validCards()) return false;
   if (!draft.letter.trim()) {
+    $("lettersPanel").open = true;
     $("letter").value = "";
     $("letter").reportValidity();
     return false;
@@ -235,12 +360,12 @@ async function exportGift() {
   if (!window.template)
     await new Promise((ok, no) => {
       const s = document.createElement("script");
-      s.src = "gift-template.js?v=2.0";
+      s.src = "gift-template.js?v=3.0";
       s.onload = ok;
       s.onerror = no;
       document.body.append(s);
     });
-  const content = JSON.stringify(draft).replace(/</g, "\\u003c");
+  const content = JSON.stringify(cleanStory(draft, true)).replace(/</g, "\\u003c");
   const html = window.template.replace(
     "/*STORY*/",
     () => 'window.giftId="' + Date.now() + '";window.story=' + content + ";",
