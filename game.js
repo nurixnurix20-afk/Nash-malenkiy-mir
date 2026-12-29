@@ -7,9 +7,21 @@ const pic = (name) => {
 };
 const sprites = pic("items.png");
 const scenes = [];
+// WebKit can expose a natural width while drawImage still paints nothing.
+// Gate the world and its hit targets on a decoded background.
+const decodedScenes = new WeakSet();
+const failedScenes = new WeakSet();
+function prepareScene(image) {
+  failedScenes.delete(image);
+  image.decode().then(
+    () => decodedScenes.add(image),
+    () => failedScenes.add(image),
+  );
+  return image;
+}
 for (const [i, n] of ["0", "1", "2", "3", "garden", "home", "mobile-home"].entries()) {
   let image;
-  Object.defineProperty(scenes, i, { get: () => (image ??= pic(n + ".webp")) });
+  Object.defineProperty(scenes, i, { get: () => (image ??= prepareScene(pic(n + ".webp"))) });
 }
 const seasons = ["Весна", "Лето", "Осень", "Зима"],
   places = ["Цветущий сад", "У маяка", "Старый город", "Зимняя долина"];
@@ -224,11 +236,16 @@ function view() {
 const worldLoad = $("worldLoad");
 let pendingBackdrop = null;
 $("retryWorld").onclick = () => {
-  if (pendingBackdrop) pendingBackdrop.src = pendingBackdrop.src;
+  if (pendingBackdrop) {
+    pendingBackdrop.src = pendingBackdrop.src;
+    prepareScene(pendingBackdrop);
+    $("retryWorld").hidden = true;
+    worldLoad.querySelector("span").textContent = "Открываем ваш мир…";
+  }
   lastBackdrop = 0;
 };
 function waitForBackdrop(image) {
-  const failed = image.complete && !image.naturalWidth;
+  const failed = failedScenes.has(image);
   if (pendingBackdrop === image && failed === !$("retryWorld").hidden) return;
   pendingBackdrop = image;
   worldLoad.hidden = false;
@@ -246,7 +263,7 @@ function drawWorld(t) {
     im = vertical ? scenes[6] : scenes[sc];
   const now = performance.now(),
     finish = sc === 5;
-  if (!im.complete || !im.naturalWidth) return waitForBackdrop(im);
+  if (!decodedScenes.has(im)) return waitForBackdrop(im);
   if (pendingBackdrop) {
     pendingBackdrop = null;
     worldLoad.hidden = true;

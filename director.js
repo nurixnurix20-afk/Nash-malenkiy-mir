@@ -178,7 +178,7 @@ const Director = (() => {
         }, ms);
       }
     }
-    if (backdrop.complete && backdrop.naturalWidth) begin();
+    if (decodedScenes.has(backdrop)) begin();
     else
       backdrop.decode().then(begin, () => {
         if (cut !== current) return;
