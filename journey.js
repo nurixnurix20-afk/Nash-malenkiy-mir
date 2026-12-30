@@ -42,28 +42,7 @@ const PathEffects = (() => {
       }
     }
     c.globalAlpha = 1;
-    if (scene === 0) {
-      for (let j = 0; j < 5; j++) {
-        const u = (0.09 + 0.18 * j) * W - offset + Math.sin(t * 0.92 + j) * size * 0.36;
-        const v = y - size * (0.54 + 0.34 * Math.cos(1.6 * t + j * 7.3)) + 0.08 * size * Math.sin(t * 5);
-        const spread = Math.round((2 + Math.cos(t * 13 + j) * 1.6) * px);
-        for (const d of [-1, 1]) {
-          pixelOval(c, u + d * spread, v - 2 * px, spread, px * 3, "#662848");
-          pixelOval(
-            c,
-            u + d * spread,
-            v - 2 * px,
-            Math.max(1, spread - 1),
-            px * 2,
-            j % 2 ? "#ffab3d" : "#fffabb",
-          );
-          rect(c, u + spread * d - px, v + px, px * 2, px * 2, "#f77358");
-        }
-      }
-    } else if (scene === 1) {
-      // Lighthouse glint and drifting motes over the waves.
-      const lx = 0.706 * (w + (W - w) * 0.94) - offset * 0.94;
-      glow(c, lx, h * 0.16, h * 0.064, "#fff7b859");
+    if (scene === 1) {
       for (let j = 0; j < 12; j++) {
         const v = Math.sin(2 * t + j * 3);
         if (v > 0)

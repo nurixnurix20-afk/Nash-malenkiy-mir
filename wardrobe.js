@@ -1,11 +1,17 @@
 "use strict";
 const steps = ["Начало", "Образы", "Открытки", "Подарок"];
 const pages = $$(".wizardPage");
+let fitSeason = 0;
 let stepIndex = 0,
   closetTab = 0,
   modelWalking = false,
   demoLook = 0;
 const demoPair = Couple.initial();
+function switchSeason(i) {
+  fitSeason = i;
+  $$("#seasonFit button").forEach((b, j) => b.setAttribute("aria-pressed", j === i));
+}
+$$("#seasonFit button").forEach((b, i) => (b.onclick = () => switchSeason(i)));
 function choice(label, fn) {
   const b = document.createElement("button");
   b.type = "button";
@@ -107,12 +113,13 @@ function syncGallery() {
     const cell = b.firstChild;
     const c = cell.getContext("2d");
     c.clearRect(0, 0, cell.width, cell.height);
-    Couple.together(c, 64, 117, 99, previewPair, 0, false, 1, 1, { scene: 0, pose: "idle" });
+    Couple.together(c, 64, 117, 99, previewPair, 0, false, 1, 1, { scene: 0, seasonal: false, pose: "idle" });
   });
 }
 Couple.outfits.forEach(([name], i) => {
   const b = choice("", () => {
     Couple.apply(draft.look, i);
+    switchSeason(Couple.outfits[i][3] % 4);
     syncGallery();
     saveDraft();
   });
@@ -148,6 +155,7 @@ $("lookPrev").onclick = () => previewLook(demoLook - 1);
 $("lookNext").onclick = () => previewLook(demoLook + 1);
 $("useLook").onclick = () => {
   Couple.apply(draft.look, demoLook);
+  switchSeason(Couple.outfits[demoLook][3] % 4);
   closetTab = 0;
   saveDraft();
   stepIndex = 0;
@@ -185,6 +193,7 @@ function syncCloset() {
     Couple.outfits.forEach(([name, man, woman], i) => {
       const b = choice(name, () => {
         Couple.apply(draft.look, i);
+        switchSeason(Couple.outfits[i][3] % 4);
         markSelection();
         saveDraft();
       });
@@ -232,7 +241,7 @@ function portraitScene(canvas, pair, i, t, walking = false) {
   const c = canvas.getContext("2d"),
     w = canvas.width,
     h = canvas.height;
-  const scene = Couple.outfits[i]?.[3] ?? 0,
+  const scene = canvas.id === "lookEditor" ? fitSeason : (Couple.outfits[i]?.[3] ?? 0),
     im = scenes[scene];
   const road = [0.835, 0.85, 0.803, 0.799, 0.78, 0.78][scene];
   const scale = Math.max(w / 832, h / 466);
@@ -251,7 +260,11 @@ function portraitScene(canvas, pair, i, t, walking = false) {
   glint.addColorStop(1, "#fff5cf00");
   c.fillStyle = glint;
   c.fillRect(0, 0, w, h);
-  Couple.together(c, x, y, s, pair, t * 9, walking, 1, t, { scene, pose: walking ? "walk" : "idle" });
+  Couple.together(c, x, y, s, pair, t * 9, walking, 1, t, {
+    scene,
+    seasonal: canvas.id === "lookDemo" || draft.seasonal !== false,
+    pose: walking ? "walk" : "idle",
+  });
   pixelHeart(c, x, y - s * (1.17 + 0.02 * Math.sin(t * 2)), Math.ceil(s / 57));
   for (let j = 0; j < 20; j++) {
     const [a, b, d, f] = dots[j];

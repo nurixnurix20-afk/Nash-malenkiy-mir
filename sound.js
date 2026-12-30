@@ -207,7 +207,13 @@ const Soundscape = (() => {
 
   function hearth() {
     clearTimeout(fireTimer);
-    if (!audible() || !state.active || Director.active || !state.garden || state.opened.size !== 8) return;
+    if (
+      !audible() ||
+      !state.active ||
+      Director.active ||
+      (!Quiet.room && (Quiet.active || !state.garden || state.opened.size !== 8))
+    )
+      return;
     fireTimer = setTimeout(
       () => {
         if (duck > 0.25 && !state.walking) {
@@ -216,7 +222,7 @@ const Soundscape = (() => {
         }
         hearth();
       },
-      state.room ? random(380, 1720) : random(2100, 5800),
+      state.room || Quiet.room ? random(380, 1720) : random(2100, 5800),
     );
   }
 
@@ -243,7 +249,11 @@ const Soundscape = (() => {
     }
     if (context.state !== "running") context.resume().catch(() => {});
     ramp(output.gain, 1, 0.085);
-    change(!state.active ? 0 : (Director.chapter ?? (state.room ? 5 : state.garden ? 4 : state.chapter)));
+    change(
+      !state.active
+        ? 0
+        : (Director.chapter ?? Quiet.track ?? (state.room ? 5 : state.garden ? 4 : state.chapter)),
+    );
   }
 
   document.addEventListener("click", (e) => {

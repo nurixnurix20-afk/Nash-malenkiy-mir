@@ -187,6 +187,10 @@ const Moments = (() => {
           ? ""
           : '<div class="afterActions">' +
             (!state.room ? '<button id="inside">' + icon("home") + "Войти в дом</button>" : "") +
+            '<button id="stay">' +
+            icon("sunrise") +
+            "Побыть вдвоём</button>" +
+            (s.surprise ? '<button id="revealGift">' + icon("gift") + "Ещё один сюрприз</button>" : "") +
             '<button id="writeBack">' +
             icon("back") +
             "Ответить</button></div>") +
@@ -204,6 +208,8 @@ const Moments = (() => {
     $("ok").onclick = after;
     if (!author) {
       if ($("inside")) $("inside").onclick = () => Hearth.open();
+      $("stay").onclick = () => Quiet.open();
+      if ($("revealGift")) $("revealGift").onclick = () => extraNote(() => end(s));
       $("writeBack").onclick = () => Reply.open(s, () => end(s));
       $("reread").onclick = finalLetter;
       $("again").onclick = restart;

@@ -9,8 +9,14 @@ document.addEventListener("click", (e) => {
   }
 });
 $("tour").onclick = () => startGame();
+$("quietTour").onclick = () => {
+  startGame(window.story);
+  testing = "example";
+  Quiet.open(4, true);
+};
+Quiet.preview($("dawnPicture"), window.story);
 // A visit from the editor or the landing page never writes a player's progress.
-function visitHome(example) {
+function visitHome(example, stars = false) {
   if (!example) {
     if (!check()) return;
     editor.close();
@@ -19,9 +25,11 @@ function visitHome(example) {
   if (example) testing = "example";
   state.opened = new Set([0, 1, 2, 3, 4, 5, 6, 7]);
   enter(3, true, false);
-  Hearth.open(example ? "К сайту" : "В редактор");
+  if (stars) Stars.open(true);
+  else Hearth.open(example ? "К сайту" : "В редактор");
 }
 $("roomTour").onclick = () => visitHome(true);
+$("starsTour").onclick = () => visitHome(true, true);
 $("visitHome").onclick = () => visitHome(false);
 $("seasons").innerHTML = seasons
   .map(
@@ -91,7 +99,7 @@ $$("#samples button").forEach(
 );
 $("samples").firstElementChild.click();
 // Shared by the editor and the allowlist used when sharing a gift.
-const personalLimits = { nickname: 32, quality: 220, gratitude: 300, secret: 220, dua: 500 };
+const personalLimits = { nickname: 32, quality: 220, gratitude: 300, secret: 220, surprise: 320, dua: 500 };
 const voiceScenes = ["intro", "middle", "final"].map((id) => {
   const suffix = id[0].toUpperCase() + id.slice(1);
   return {
@@ -114,6 +122,7 @@ function freshGift() {
     garden: 0,
     seal: 0,
     cat: true,
+    seasonal: true,
     future: "",
     ...Object.fromEntries(Object.keys(personalLimits).map((id) => [id, ""])),
     gentle: false,
@@ -226,6 +235,7 @@ function prepare() {
         if (id === "homeName") renderHomes();
         if (id in personalLimits) {
           if (id === "nickname") syncAddress();
+          if (id === "surprise") checkNote();
           countPersonalDetails();
         }
       }
@@ -248,6 +258,23 @@ function prepare() {
   };
   showPersonalTab("personalWords");
   for (const button of $$("#personalPanel .voiceTip")) showTip(button, false);
+  const peek = $("showSurprise");
+  const checkNote = () => (peek.hidden = !$("surprise").value.trim());
+  checkNote();
+  peek.onclick = () => {
+    if (mediaBusy) return;
+    editor.close();
+    extraNote(() => {
+      closePanel();
+      editor.showModal();
+    }, draft);
+  };
+  $("seasonal").checked = draft.seasonal !== false;
+  $("seasonal").oninput = () => {
+    draft.seasonal = $("seasonal").checked;
+    syncSummary();
+    syncGallery();
+  };
   $("cat").checked = draft.cat;
   $("cat").onchange = () => {
     draft.cat = $("cat").checked;
@@ -503,7 +530,7 @@ async function exportGift() {
   if (!window.template)
     await new Promise((ok, no) => {
       const s = document.createElement("script");
-      s.src = "gift-template.js?v=3.2";
+      s.src = "gift-template.js?v=4";
       s.onload = ok;
       s.onerror = no;
       document.body.append(s);

@@ -1,0 +1,409 @@
+.homeChoices {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 2px;
+}
+.homeChoices .miniLink {
+  min-height: 39px;
+}
+@media (max-width: 740px) {
+  .homeChoices {
+    width: 100%;
+    flex-direction: row;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0 16px;
+  }
+  .homeChoices .miniLink {
+    min-height: 44px;
+  }
+}
+.dawnSample {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: center;
+  margin-top: 24px;
+  background: #322033;
+  color: #fff6dd;
+  overflow: hidden;
+  border-radius: 17px;
+  text-align: left;
+}
+.dawnSample canvas,
+.dawnSample > div {
+  grid-area: 1/1;
+}
+.dawnSample canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  z-index: -1;
+}
+.dawnSample > div {
+  margin-left: auto;
+  width: 31%;
+  background: linear-gradient(90deg, transparent, #2d172a4a 15%, #2d172ac9 31%, #2d172ad4);
+  padding: 30px 7% 30px 13%;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: start;
+  gap: 16px;
+  box-sizing: content-box;
+}
+.dawnSample h3 {
+  color: #ffebbe;
+  font-size: clamp(28px, 3vw, 40px);
+  line-height: 1.04;
+  max-width: 10em;
+}
+.dawnSample p {
+  font-size: clamp(16px, 1.5vw, 19px);
+  max-width: 21em;
+  margin: 0;
+  color: #ffefeb;
+}
+.dawnSample .btn {
+  font-size: 17px;
+  white-space: nowrap;
+  min-height: 48px;
+}
+@media (max-width: 850px) {
+  .dawnSample > div {
+    width: 37%;
+    padding-right: 3%;
+    gap: 11px;
+  }
+}
+@media (max-width: 700px) {
+  .dawnSample {
+    display: block;
+    text-align: center;
+  }
+  .dawnSample > div {
+    width: auto;
+    padding: 21px 16px 25px;
+    align-items: center;
+    background: transparent;
+  }
+  .dawnSample h3 {
+    max-width: none;
+  }
+}
+.seasonFit {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 3px;
+  gap: 2px;
+  background: #eddcc6;
+  margin: 9px auto 0;
+  border-radius: 10px;
+}
+.seasonFit button {
+  height: 42px;
+  font-size: 15px;
+  line-height: 1.1;
+  border-radius: 8px;
+  color: #6b4353;
+}
+.seasonFit [aria-pressed="true"] {
+  color: white;
+  background: #97344d;
+  box-shadow: 0 2px 0 #631e30;
+}
+#editor .seasonChoice {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  font-size: 16px;
+  margin: 0;
+  min-height: 44px;
+  cursor: pointer;
+}
+#editor #seasonal {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--wine);
+}
+#editor #lookCaption {
+  margin: 0 0 7px;
+  text-align: center;
+}
+@media (min-height: 640px) and (max-width: 740px) {
+  #options:not(.sets) {
+    max-height: clamp(148px, calc(64dvh - 322px), 350px);
+  }
+}
+#showSurprise {
+  margin: 0 auto 10px;
+}
+.tinyGift {
+  display: grid;
+  place-items: center;
+  margin: 8px auto 18px;
+  background: #97344d;
+  color: #ffdf9a;
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  box-shadow:
+    0 4px 0 #6d2544,
+    0 0 0 5px #fae9c7;
+}
+.tinyGift svg {
+  width: 35px;
+  height: 35px;
+}
+#panel .giftMessage {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 600 clamp(26px, 4vw, 36px) / 1.14 var(--hand);
+  margin: 24px 0 28px;
+  color: #623341;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .revealNote .tinyGift,
+  .revealNote .giftMessage {
+    animation: sceneRise 0.45s both;
+  }
+  .revealNote .giftMessage {
+    animation-delay: 0.19s;
+  }
+}
+.afterActions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.afterActions button:last-child:nth-child(odd) {
+  grid-column: span 2;
+}
+.afterActions #revealGift {
+  background: #f4c4ae;
+}
+#albumQuiet {
+  margin: 14px auto 0;
+}
+#openStars {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  position: absolute;
+  top: 31%;
+  left: max(5%, env(safe-area-inset-left));
+  padding: 8px 13px;
+  border: 1px solid #ffdfa092;
+  color: #ffedc8;
+  background: #2c1a32df;
+  border-radius: 10px;
+  box-shadow: 0 3px #200e22a8;
+  min-height: 44px;
+  font-size: 15px;
+}
+#openStars .icon {
+  color: #ffd27d;
+  width: 23px;
+  height: 23px;
+}
+#game:is(.in-scene, .indoors, .changing) #openStars,
+#worldLoad:not([hidden]) ~ #openStars,
+#game.resting > :is(#controls, #hud, #targets, #objective, #openHome, #openStars, #hiddenStar, #surpriseText) {
+  display: none;
+}
+#quietUI {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: opacity 0.55s;
+}
+#quietUI :is(button, audio) {
+  pointer-events: auto;
+}
+#quietUI.asleep {
+  opacity: 0;
+}
+#quietUI.asleep :is(button, audio) {
+  pointer-events: none;
+}
+.quietTop,
+.quietBottom {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  left: max(14px, env(safe-area-inset-left));
+  right: max(14px, env(safe-area-inset-right));
+}
+.quietTop {
+  justify-content: space-between;
+  top: max(14px, env(safe-area-inset-top));
+}
+.quietBottom {
+  flex-direction: column;
+  gap: 12px;
+  bottom: max(18px, env(safe-area-inset-bottom));
+}
+#quietUI .glass,
+#quietPlayer {
+  border: 1px solid #ffdda285;
+  color: #fff4d9;
+  background: #29162ce6;
+  box-shadow: 0 3px 0 #210c21a6;
+  backdrop-filter: none;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 48px;
+  min-width: 46px;
+  font-size: 16px;
+  line-height: 1.08;
+  white-space: nowrap;
+}
+#quietUI :is(#quietAct, #placesButton, #quietListen) {
+  padding: 0 14px;
+  width: auto;
+}
+#quietUI #placesButton .icon {
+  width: 16px;
+}
+#quietPlayer {
+  padding: 3px;
+}
+#quietPlayer audio {
+  width: min(310px, 68vw);
+  height: 40px;
+}
+#closeListen {
+  width: 42px;
+  height: 42px;
+}
+#quietHint {
+  padding: 5px 13px;
+  text-align: center;
+  border-radius: 8px;
+  background: #251428c7;
+  color: #fff6e3;
+  font-size: 15px;
+}
+.quietTools {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  max-width: 100%;
+}
+#panel.spotsDialog {
+  width: min(620px, 96vw);
+  padding: 24px 18px;
+}
+#spots {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 14px;
+}
+#spots button {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  height: clamp(78px, 16dvh, 140px);
+  border-radius: 11px;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  background: var(--ink);
+}
+#spots img {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+#spots button span {
+  width: 100%;
+  background: linear-gradient(transparent, #26122dde 55%);
+  padding: 26px 0 7px;
+  font-size: 16px;
+  line-height: 1.1;
+  color: white;
+}
+#spots button[aria-pressed="true"] {
+  outline: 3px solid var(--wine);
+  outline-offset: 1px;
+}
+#quietTracks {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+}
+#quietTracks button {
+  min-height: 45px;
+  padding: 8px 15px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #f4dfc9;
+  border-radius: 10px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 430px) {
+  #quietUI :is(#quietAct, #placesButton, #quietListen) {
+    padding: 0 9px;
+    font-size: 15px;
+  }
+  .quietTools {
+    gap: 6px;
+  }
+  .seasonFit button {
+    font-size: 14px;
+    padding: 0 2px;
+  }
+}
+@media (max-width: 355px) {
+  #quietListen svg {
+    display: none;
+  }
+  #quietUI #quietListen {
+    padding: 0 5px;
+  }
+  #quietUI .glass {
+    min-width: 42px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #game.resting #world {
+    transition: opacity 0.32s ease-out;
+  }
+  #game.resting:has(#quietUI.loading) #world {
+    opacity: 0.55;
+  }
+}
+@media (max-height: 520px) {
+  .quietTop {
+    top: max(6px, env(safe-area-inset-top));
+  }
+  .quietBottom {
+    bottom: max(7px, env(safe-area-inset-bottom));
+    gap: 5px;
+  }
+  #quietUI .glass {
+    height: 44px;
+  }
+  #spots {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  #quietHint {
+    position: fixed;
+    top: 61px;
+  }
+}

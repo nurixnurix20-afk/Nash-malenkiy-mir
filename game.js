@@ -215,6 +215,7 @@ let camera = 0.5,
 function view() {
   const w = world.width,
     h = world.height;
+  if (Quiet.deck) return Quiet.viewOf(w, h);
   const vertical = state.garden && state.opened.size === 8 && w / h < 0.88;
   const W = vertical ? w * 1.035 : Math.max(w * 1.11, Math.min(h * 1.73, w * 3.1)),
     H = h;
@@ -255,6 +256,8 @@ function waitForBackdrop(image) {
   $("retryWorld").hidden = !failed;
 }
 function drawWorld(t) {
+  if (Stars.active) return;
+  if (Quiet.active && Quiet.frame(ctx, t, performance.now())) return;
   if (Director.active) return Director.draw(ctx, world.width, world.height, t, performance.now());
   if (state.room) return Hearth.draw(ctx, world.width, world.height, t, performance.now());
   const { vertical, w, h, W, H, top, y, offset, size } = view(),
@@ -434,20 +437,6 @@ function drawWorld(t) {
       }
     }
   }
-  if (!reduceMotion && (sc === 1 || sc === 0)) {
-    for (let i = 0; i < 4; i++) {
-      let x = ((t * 18 + i * 24 + offset * 0.1) % (w + 140)) - 80,
-        z = h * (0.26 + Math.sin(i * 3.85 + t * 0.36) * 0.034);
-      const v = Math.sin(6 * t + i) * 5;
-      c.beginPath();
-      c.moveTo(x - 7, z + v);
-      c.lineTo(x, z + 3);
-      c.lineTo(x + 7, z + v);
-      c.strokeStyle = sc ? "#fffaf1" : "#553b57";
-      c.lineWidth = 2;
-      c.stroke();
-    }
-  }
   if (finish && vertical)
     for (const [a, b] of [
       [0.11, 0.54],
@@ -484,10 +473,13 @@ function drawWorld(t) {
   const x = clamp(state.pos * W - offset, size * 0.555, w - size * 0.555);
   const walk = state.walking;
   Moments.environment(c, sc, { w, h, W, H, top, offset, vertical }, t, now);
-  PathEffects.draw(c, t, sc, x, { y, w, h, W, H, top, offset, size, vertical });
+  const layout = { y, w, h, W, H, top, offset, size, vertical };
+  if (sc < 4) Nature.draw(c, layout, t, sc, Quiet.active);
+  PathEffects.draw(c, t, sc, x, layout);
   if (Activities.active && (w / h > 0.7 || game.querySelector(".task4"))) return;
   Companion.follow(c, t, sc, { W, w, offset, x, y, size });
   const actionPose = Director.ambient(sc, walk, x, y, size, now);
+  const seated = Quiet.active ? Quiet.posture(c, layout, now) : null;
   Couple.together(c, x, y, size, data.look, state.walkPhase, walk, state.facing, t, {
     scene: sc,
     ...actionPose,
@@ -495,14 +487,26 @@ function drawWorld(t) {
       ? "walk"
       : Moments.reacting()
         ? "joy"
-        : finish && Math.abs(state.pos - 0.5) < 0.055
+        : !Quiet.active && finish && Math.abs(state.pos - 0.5) < 0.055
           ? "sit"
           : state.garden
             ? "look"
             : "idle",
     sitProgress: reduceMotion ? 1 : clamp((now - sceneAt) / 650, 0, 1),
+    seasonal: data.seasonal !== false,
+    motion: !reduceMotion,
+    ...seated,
   });
-  if (!walk && sc !== 2 && !state.garden && !reduceMotion && now - sceneAt > 5100 && t % 7 < 1.6) {
+  if (Quiet.active) return;
+  if (
+    !walk &&
+    sc !== 2 &&
+    !actionPose.gesture &&
+    !state.garden &&
+    !reduceMotion &&
+    now - sceneAt > 5100 &&
+    t % 7 < 1.6
+  ) {
     c.save();
     c.globalAlpha = Math.sin(((t % 7) * Math.PI) / 1.6);
     pixelHeart(c, x, y - size * (1.09 + 0.11 * (t % 7)), Math.max(1, Math.round(size / 55)));
@@ -579,6 +583,8 @@ function stop() {
 }
 function gameBlocked() {
   return (
+    Stars.active ||
+    Quiet.room ||
     state.room ||
     Director.active ||
     Activities.active ||
@@ -614,6 +620,7 @@ function enter(ch, garden = false, fade = true) {
   const reveal = () => {
     if (transition !== id) return;
     PathEffects.clear();
+    Nature.reset();
     Companion.reset();
     if (ch === 1 && !garden) Director.warmPier();
     if (garden && state.opened.size === 8) Hearth.prepare();
@@ -637,6 +644,8 @@ function enter(ch, garden = false, fade = true) {
   else reveal();
 }
 function exitGame() {
+  Stars.close();
+  Quiet.close(false);
   Director.cancel();
   if (state.room) Hearth.leave(false);
   Activities.close();
@@ -676,7 +685,7 @@ function hud() {
     done = n === 8,
     ids = remaining();
   $("hiddenStar").hidden = g;
-  $("openHome").hidden = !(g && done);
+  $("openHome").hidden = $("openStars").hidden = !(g && done);
   $("chapter").textContent = g
     ? data.homeName || (done ? "Мы дома" : "Наш сад")
     : seasons[ch] + " · " + (ch + 1) + "/4";
@@ -801,7 +810,7 @@ function updateMovement(dt, now) {
       PathEffects.footstep();
       foot = now;
     }
-    if (state.manual && !state.garden)
+    if (state.manual && !state.garden && !Quiet.active)
       for (const i of remaining())
         if (Math.abs(state.pos - anchors[i]) < 0.009 || (before - anchors[i]) * (state.pos - anchors[i]) <= 0) {
           state.destination = i;
@@ -837,10 +846,12 @@ for (const [id, d] of [
   };
 }
 world.onpointerdown = (e) => {
-  if (gameBlocked()) return;
+  if (gameBlocked() && !Quiet.active) return;
   const px = (e.clientX * world.width) / world.clientWidth,
     py = (e.clientY * world.height) / world.clientHeight;
+  if (Quiet.active && Quiet.tap(px, py)) return;
   if (Companion.pet(px, py) || Director.tap(px, py)) return;
+  if (!state.garden && Nature.tap(px, py, view(), state.chapter)) return;
   const { W, offset, w } = view(),
     x = (offset + (e.clientX * w) / world.clientWidth) / W;
   if (
@@ -862,6 +873,9 @@ $("go").onclick = () => {
 };
 $("startGame").onclick = () => startGame();
 $("exit").onclick = exitGame;
+$("openStars").onclick = () => {
+  if (!gameBlocked()) Stars.open();
+};
 $("house").onclick = () => {
   if (gameBlocked()) return;
   if (state.garden && state.opened.size === 8) Hearth.open();
@@ -870,7 +884,7 @@ $("house").onclick = () => {
 $("journal").onclick = () => album();
 $("chapter").onclick = () => help();
 window.addEventListener("keydown", (e) => {
-  if (Hearth.key(e)) return;
+  if (Quiet.key(e) || Hearth.key(e)) return;
   if (gameBlocked()) return;
   if (e.key === "Escape") exitGame();
   else if (["ArrowRight", "ArrowLeft", "KeyA", "KeyD"].includes(e.code)) {
@@ -925,7 +939,7 @@ function show(html, dismiss = closePanel, kind = "") {
 const action = (text, id = "ok") => '<button class="btn dark" id="' + id + '">' + text + "</button>";
 function help() {
   show(
-    '<div class="tag">Подсказка</div><h3>Как гулять вдвоём</h3><p>Коснитесь дорожки или удерживайте стрелку. Нажмите на светящийся предмет, и вы сами подойдёте к нему.</p><p>Коснитесь пары, чтобы увидеть сцену вдвоём. Книга открывает альбом, а домик ведёт в ваш сад. Когда все открытки будут собраны, загляните в гостиную. На клавиатуре используйте ← и → для ходьбы, пробел для действия, Esc для выхода.</p>' +
+    '<div class="tag">Подсказка</div><h3>Как гулять вдвоём</h3><p>Коснитесь дорожки или удерживайте стрелку. Нажмите на светящийся предмет, и вы сами подойдёте к нему.</p><p>Коснитесь пары, чтобы увидеть сцену вдвоём. Книга открывает альбом, а домик ведёт в ваш сад. Прикоснитесь к воде, веткам деревьев или ночному небу. Когда соберёте все открытки, в саду появится созвездие, а в альбоме откроется прогулка без заданий. На клавиатуре используйте ← и → для ходьбы, пробел для действия, Esc для выхода.</p>' +
       action("Понятно") +
       '<button class="link" id="restart">Начать сначала</button>',
   );
@@ -1033,7 +1047,9 @@ function album() {
         .join("") +
       "</div>" +
       (state.opened.size === 8
-        ? '<div id="roam"><p>Прогуляться ещё раз</p>' +
+        ? '<button class="btn dark" id="albumQuiet">' +
+          icon("sunrise") +
+          'Побыть вдвоём</button><div id="roam"><p>Прогуляться ещё раз</p>' +
           seasons
             .map((name, i) => '<button type="button" data-season="' + i + '">' + name + "</button>")
             .join("") +
@@ -1041,6 +1057,7 @@ function album() {
         : "") +
       '<button class="link" id="restart">Начать сначала</button>',
   );
+  if ($("albumQuiet")) $("albumQuiet").onclick = () => Quiet.open();
   $$("#roam button").forEach(
     (b, i) =>
       (b.onclick = () => {

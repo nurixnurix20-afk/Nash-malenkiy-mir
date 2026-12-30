@@ -1,0 +1,188 @@
+#game.is-stargazing > :not(#starlight) {
+  visibility: hidden;
+}
+#starlight {
+  color: #fff2d6;
+  margin: 0;
+  border: 0;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  background: #161438;
+  border-radius: 0;
+  overflow: hidden;
+  animation: none;
+  touch-action: none;
+}
+#starlight::backdrop {
+  background: #151039;
+  backdrop-filter: none;
+}
+#starlight canvas,
+#skyField {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+#skyHeader {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) 46px;
+  position: absolute;
+  top: max(16px, env(safe-area-inset-top));
+  left: max(3vw, env(safe-area-inset-left));
+  right: max(3vw, env(safe-area-inset-right));
+  gap: 8px;
+  z-index: 1;
+  text-shadow:
+    0 2px 6px #190e24,
+    0 1px 14px #120d25;
+  pointer-events: none;
+  text-align: center;
+}
+#starlight .glass {
+  background: #271a36e8;
+  border: 1px solid #ffebc29c;
+  box-shadow: 0 3px 0 #120e27a8;
+  pointer-events: auto;
+}
+#skyHeader .glass {
+  height: 46px;
+}
+#skyTitle {
+  font:
+    700 clamp(20px, min(5.5vw, 4.2dvh), 42px) / 1.17 Lora,
+    serif;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+#skyHint {
+  margin: 7px auto 0;
+  max-width: 32em;
+  font:
+    700 clamp(14px, 1.94dvh, 19px) / 1.24 Nunito,
+    sans-serif;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  color: #ffdfae;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+#starlight.sky-finished #skyHint {
+  color: #ffd9a1;
+}
+#starlight.sky-long #skyTitle {
+  font-size: clamp(16px, min(4.4vw, 4dvh), 29px);
+}
+#starlight.sky-long #skyHint {
+  display: none;
+}
+#starlight button:focus-visible {
+  outline-color: #fff1b7;
+  outline-offset: 2px;
+}
+#skyField button {
+  position: absolute;
+  translate: -50% -50%;
+  border-radius: 50%;
+  width: clamp(44px, 6.6dvh, 72px);
+  height: clamp(44px, 6.6dvh, 72px);
+  touch-action: none;
+  transform: none;
+  transition: none;
+}
+#starlight #skyField button:focus-visible {
+  outline-offset: -3px;
+}
+@media (hover: hover) {
+  #skyField button:hover {
+    background: #ffda8b24;
+  }
+}
+#skyFooter {
+  position: absolute;
+  bottom: max(3.9dvh, calc(env(safe-area-inset-bottom) + 10px));
+  left: 50%;
+  translate: -50% 0;
+  width: min(96%, 600px);
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: center;
+  text-align: center;
+}
+#skyFooter button {
+  padding: 8px 17px;
+  font-size: 16px;
+  min-height: 46px;
+}
+#skyFooter #skyAuto {
+  color: #fff1c8;
+}
+#skyStatus:not(:empty) {
+  position: absolute;
+  bottom: 110%;
+  padding: 5px 12px;
+  border-radius: 8px;
+  background: #1f112ce8;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+@media (max-width: 420px) {
+  #skyFooter button {
+    padding: 9px 13px;
+    font-size: 15px;
+  }
+  #skyFooter {
+    gap: 7px;
+  }
+}
+@media (max-width: 365px) {
+  #skyHeader {
+    gap: 4px;
+    left: 8px;
+    right: 8px;
+    top: max(9px, env(safe-area-inset-top));
+  }
+  #skyTitle {
+    font-size: 18px;
+  }
+  #skyHint {
+    font-size: 14px;
+  }
+  #skyFooter button {
+    padding: 6px 10px;
+    font-size: 14px;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  #skyHeader {
+    top: max(7px, env(safe-area-inset-top));
+  }
+  #skyTitle {
+    font-size: 21px;
+  }
+  #skyHint {
+    font-size: 14px;
+    margin-top: 3px;
+    max-width: 90%;
+    -webkit-line-clamp: 2;
+  }
+  #skyFooter {
+    bottom: max(9px, env(safe-area-inset-bottom));
+  }
+  #skyFooter button {
+    font-size: 15px;
+    min-height: 42px;
+  }
+}

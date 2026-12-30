@@ -58,6 +58,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as work:
         t.locator("#closetTabs button").nth(i).click()
         for row in t.locator("#options fieldset").all():
             row.locator("button").last.click()
+    t.uncheck("#seasonal")
     look = t.evaluate("draft.look")
     t.click("#nextStep")
     t.fill("#caption", "Для нас <вдвоём> & навсегда")
@@ -90,6 +91,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as work:
     t.wait_for_selector("#previewFinal")
     t.click("#personalPanel summary")
     details = {"quality": "Люблю твой смех.", "gratitude": "Спасибо, что ты меня понимаешь.",
+               "surprise": "Записка в кармане пальто.",
                "secret": "Это только для нас <3", "nickname": "Мой родной",
                "dua": "Пусть Аллах дарует нам терпение и милость."}
     for key, value in details.items():
@@ -111,7 +113,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as work:
     t.reload()
     wait(t, "draft.homeName==='Домик у озера'")
     t.locator("[data-edit]").first.click()
-    assert t.evaluate("draft.look") == look
+    assert t.evaluate("draft.look") == look and t.evaluate("draft.seasonal===false")
     assert t.evaluate("""draft.finalAudio && draft.garden===2 && !draft.cat && draft.seal===1 &&
        draft.memories[0].photo.startsWith("data:image/jpeg")&&draft.memories[0].audio.startsWith("data:audio/")
        && draft.memories[1].audio.startsWith("data:audio/")&&draft.memories[0].date==='2024-02-29'
@@ -122,7 +124,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as work:
     t.wait_for_selector("#giftUrl")
     link = t.input_value("#giftUrl")
     gift = json.loads(gzip.decompress(base64.urlsafe_b64decode(link.split("=")[-1] + "===")))
-    assert gift["look"] == look and "data:" not in str(gift) and "photo" not in str(gift)
+    assert gift["seasonal"] is False and gift["look"] == look and "data:" not in str(gift) and "photo" not in str(gift)
     assert all(gift[k]==v for k,v in details.items()) and gift["gentle"]
     with t.expect_download() as downloaded:
         t.click("#save")
@@ -135,6 +137,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as work:
     offline.set_content(path.read_text(encoding="utf-8"))
     offline.wait_for_selector("#openSeal")
     assert offline.locator("#editor").count() == 0
+    assert offline.evaluate("story.surprise") == details["surprise"] and not offline.evaluate("story.seasonal")
     offline.click("#openSeal")
     assert offline.is_visible("#introPlayer") and "Мой родной" in offline.inner_text("#dear")
     offline.click("#intoGame")
@@ -213,6 +216,9 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as work:
     image = img.value.path().read_bytes()
     assert image[:8] == bytes.fromhex("89504e470d0a1a0a")
     assert int.from_bytes(image[16:20], "big") == 1600
+    viewer.click("#revealGift")
+    assert viewer.inner_text(".giftMessage") == details["surprise"] and not viewer.evaluate("story.seasonal")
+    viewer.click("#ok")
     viewer.click("#inside")
     viewer.click("#roomNote")
     assert details["dua"] in viewer.inner_text("#panel")

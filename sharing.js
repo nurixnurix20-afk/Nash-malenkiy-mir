@@ -39,6 +39,7 @@ function cleanStory(raw, media = false) {
     garden: idx(raw.garden, 3),
     seal: idx(raw.seal, 3),
     cat: raw.cat !== false,
+    seasonal: raw.seasonal !== false,
     homeName: text(raw.homeName ?? "", 36, true),
     intro: text(raw.intro ?? "", 360, true),
     letter: text(raw.letter, 2400),

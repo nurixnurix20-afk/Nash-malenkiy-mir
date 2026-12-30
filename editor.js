@@ -68,7 +68,7 @@ function initDraft() {
         Object.assign(draft, read.result);
         if (!Number.isInteger(draft.theme) || draft.theme < 0 || draft.theme >= Letters.labels.length)
           draft.theme = 0;
-        if (!Couple.valid(draft.look)) draft.look = Couple.initial();
+        draft.look = Couple.valid(draft.look) ? Couple.upgrade(draft.look) : Couple.initial();
         stepIndex = Number.isInteger(draft.step) && draft.step >= 0 && draft.step < 4 ? draft.step : 0;
         $("resumeDraft").hidden = !draft.husband || !draft.wife;
         $$("[data-edit]").forEach((b) => (b.lastChild.textContent = "Продолжить"));

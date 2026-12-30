@@ -206,13 +206,26 @@ const Director = (() => {
     if (reduceMotion) Moments.end(data);
     else play(4, () => Moments.end(data));
   }
+  let idleStart = 0,
+    lastScene = -1;
   function ambient(sc, walking, x, y, size, now) {
+    if (walking || lastScene !== sceneAt) {
+      idleStart = now;
+      lastScene = sceneAt;
+    }
     touch = { x, y, size };
     const p = reduceMotion ? 1 : (now - sceneAt) / 1000;
     if (sc === 2) return { gesture: "umbrella", progress: walking || reduceMotion ? 1 : ease(p / 0.95) };
     if (walking) return {};
     if (sc === 0 && p < 1.6 && !reduceMotion) return { gesture: "reach", progress: ease(p / 1.35) };
-    if (sc === 5 && Math.abs(state.pos - 0.5) < 0.055 && !data.gentle)
+    if (!reduceMotion && sc < 2) {
+      const pause = ((now - idleStart) / 1000) % 23;
+      if (sc === 0 && !data.gentle && pause > 3 && pause < 7)
+        return { gesture: "petal", progress: (pause - 3) / 4 };
+      const glance = pause - (sc === 0 ? 10 : 3);
+      if (glance > 0 && glance < 3) return { gesture: "glance", progress: glance / 3 };
+    }
+    if (!Quiet.active && sc === 5 && Math.abs(state.pos - 0.5) < 0.055 && !data.gentle)
       return { gesture: "lean", progress: reduceMotion ? 1 : ease((p - 0.52) / 1.5) };
     if (sc === 3 && !reduceMotion && p > 1) {
       const beat = (p - 1) % 12;
@@ -386,6 +399,8 @@ const Director = (() => {
     const progress = reduceMotion ? 1 : ease(passed / (ch === 0 ? 2.45 : 1.55));
     Couple.together(c, actorX, Y, size, data.look, 0, false, 1, t, {
       scene: final ? 5 : ch,
+      seasonal: data.seasonal !== false,
+      light: summer ? "sunset" : undefined,
       pose: summer || (final && data.gentle) ? "sit" : "idle",
       gesture,
       progress,

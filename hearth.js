@@ -32,7 +32,9 @@ const Hearth = (() => {
     if (reduceMotion) center = sections[zone];
     lastBackdrop = 0;
   }
+  let returnLabel = null;
   function enterRoom(backLabel) {
+    returnLabel = backLabel;
     if (state.opened.size !== 8 || !state.active) return;
     stop();
     closePanel();
@@ -201,6 +203,8 @@ const Hearth = (() => {
     Couple.together(c, 0.505 * W, H * 0.559 + size * 0.193, size, data.look, 0, false, 1, t, {
       pose: "sit",
       scene: 5,
+      light: "fire",
+      seasonal: false,
       bench: false,
       gesture: data.gentle ? "" : "lean",
       progress: reduceMotion ? 1 : clamp((now - entered) / 1220, 0, 1),
@@ -211,7 +215,7 @@ const Hearth = (() => {
     }
     c.restore();
     // Only the camera or viewport can move the eight HTML hit targets.
-    if (!moved) return;
+    if (!state.room || !moved) return;
     const ribbon = $("roomNote"),
       mid = (0.505 * W - offset) / w;
     ribbon.hidden = !data.dua || mid < 0.24 || mid > 0.76;
@@ -275,6 +279,7 @@ const Hearth = (() => {
       [6, "Тёплые ладони", () => reprise(3)],
       ...(data.dua ? [[8, "Моя дуа за тебя", () => note("Моя дуа за тебя", data.dua)]] : []),
       [15, "Письмо для тебя", () => finalLetter(), data.finalAudio],
+      ...(data.surprise ? [[5, "Ещё один сюрприз", () => extraNote(letters)]] : []),
       ...(data.future ? [[11, "Наше будущее", () => note("Наше будущее", data.future)]] : []),
     ];
     show(
@@ -348,5 +353,28 @@ const Hearth = (() => {
     };
     $("roomUI").onlostpointercapture = () => (grab = null);
   }
-  return { open: enterRoom, leave, prepare, draw, key, hook };
+  function rest() {
+    ready = true;
+    entered = previous = performance.now();
+    layout = null;
+    grab = null;
+    center = sections[1];
+    point(1);
+  }
+  function touchCat(x, y) {
+    return layout && data.cat !== false && Companion.stroke(x + layout.offset, y - layout.top);
+  }
+  return {
+    open: enterRoom,
+    leave,
+    prepare,
+    draw,
+    key,
+    hook,
+    rest,
+    touchCat,
+    get returnLabel() {
+      return returnLabel;
+    },
+  };
 })();

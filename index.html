@@ -11,8 +11,8 @@
 <meta name="theme-color" content="#fff7e9">
 <title>Наш маленький мир · Семья в Исламе</title>
 <meta name="description" content="Создайте игру в подарок мужу или жене. Четыре времени года, ваши фотографии, письма и голос в уютном пиксельном мире.">
-<link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="style.css?v=3.2">
-<link rel="stylesheet" href="activities.css"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="personal.css?v=3.2"><link rel="stylesheet" href="reply.css?v=3.2"><link rel="stylesheet" href="home.css?v=3.2">
+<link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="activities.css"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="personal.css?v=4"><link rel="stylesheet" href="reply.css?v=4"><link rel="stylesheet" href="home.css?v=4"><link rel="stylesheet" href="together.css?v=4"><link rel="stylesheet" href="stars.css?v=4">
 </head><body>
 <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
   <symbol id="i-heart" viewBox="0 0 13 12">
@@ -63,6 +63,10 @@
   </symbol>
 <symbol id="i-down" viewBox="0 0 24 24"><path d="m5 7 7 7 7-7m-14 6 7 7 7-7"/></symbol>
 <symbol id="i-home" viewBox="0 0 24 24"><path d="M2 12V10H5V8H8V5H11V3H13V5H16V8H19V10H22V12M5 12V21H10V15H14V21H19V12M17 7V4H19V9"/></symbol>
+<symbol id="i-sunrise" viewBox="0 0 24 24"><path d="M2 16h20M6 20h12M6 14v-3h2V9h8v2h2v3M12 5V2M5 8 3 6m16 2 2-2"/></symbol>
+<symbol id="i-sky" viewBox="0 0 24 24"><path d="m4 8 5 10 5-6 6-7M3 7h3v3H3zM7 17h4v4H7zm6-6h2v2h-2zm5-8h4v4h-4z"/></symbol>
+<symbol id="i-show" viewBox="0 0 24 24"><path d="M2 10h2V8h2V6h12v2h2v2h2v4h-2v2h-2v2H6v-2H4v-2H2zM10 10h4v4h-4z"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><path d="M2 6h6V4h8v2h6v14H2zM9 10h6v6H9zM17 9h2"/></symbol>
 <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 10a3 3 0 116 0c0 2-3 2-3 4m0 3v.2"/></symbol>
 </svg>
 <header id="top"><div class="wrap bar">
@@ -87,7 +91,7 @@
 <!-- SITE -->
 <section id="wardrobe" class="wrap block atelier">
 <div class="wardrobeText"><div class="tag">Герои вашей истории</div><h2>Похожи на вас?</h2>
-<p>Выберите один из семи образов для прогулки. Можно поменять даже цвет платка, форму бороды и головной убор.</p>
+<p>Начните с готового образа. Настройте рост, причёску и наряды. В гардеробе можно примерить одежду для каждого сезона.</p>
 <div class="lookNav"><button class="round" id="lookPrev" aria-label="Предыдущий образ"><i data-i="back"></i></button><strong id="lookName" aria-live="polite"></strong><button class="round" id="lookNext" aria-label="Следующий образ"><i data-i="arrow"></i></button></div>
 <button type="button" class="btn dark" id="useLook"><i data-i="heart"></i>Выбрать этот образ</button></div>
 <div class="stage"><canvas id="lookDemo" width="720" height="420" aria-label="Примерка одежды для пары"></canvas><div id="lookDots"></div></div>
@@ -96,9 +100,14 @@
 <div class="tag">Об игре</div><h2>Четыре сезона вашей истории</h2>
 <p class="intro">Пройдите вместе от цветущего сада до зимних гор. В каждой главе спрятаны два воспоминания. Из них вырастет ваш собственный мир.</p>
 <div id="seasons"></div>
+<div class="dawnSample">
+  <canvas id="dawnPicture" width="1360" height="760" role="img" aria-label="Супруги встречают утро над озером"></canvas>
+  <div><h3>Просто побыть вдвоём</h3><p>После прогулки останьтесь на пирсе до заката или встретьте утро на террасе. Здесь можно гулять без заданий и слушать голос любимого человека.</p>
+  <button class="btn coral" type="button" id="quietTour"><i data-i="sunrise"></i>Встретить рассвет</button></div>
+</div>
 <div class="feature"><div><div class="tag">Ваш семейный уголок</div><h2>С чего начинается дом?</h2>
-<p>За каждой находкой спрятана открытка. Откроете первую — вырастет яблоня. За ней появится скамейка, потом пруд. К вечеру в доме зажжётся свет. Загляните внутрь и найдите знакомые вещи у камина и на книжных полках.</p>
-<div class="homeTour"><button class="btn dark" id="tour"><i data-i="play"></i>Пройти демо</button><button type="button" class="miniLink" id="roomTour">Заглянуть в дом</button></div></div><div class="growSample"><canvas id="sampleGarden" width="760" height="428" aria-label="Ваш сад"></canvas><label for="grow">Открытки <output id="growCount">8 из 8</output></label><input id="grow" type="range" min="0" max="8" value="8" aria-label="Сколько открыток открыто"></div></div>
+<p>Откроете первую открытку — в саду вырастет яблоня. Потом появятся скамейка и пруд, к вечеру зажгутся окна. В доме можно перечитать письма, а в небе над ним собрать своё созвездие из восьми воспоминаний.</p>
+<div class="homeTour"><button class="btn dark" id="tour"><i data-i="play"></i>Пройти демо</button><div class="homeChoices"><button type="button" class="miniLink" id="roomTour">Заглянуть в дом</button><button type="button" class="miniLink" id="starsTour">Собрать созвездие</button></div></div></div><div class="growSample"><canvas id="sampleGarden" width="760" height="428" aria-label="Ваш сад"></canvas><label for="grow">Открытки <output id="growCount">8 из 8</output></label><input id="grow" type="range" min="0" max="8" value="8" aria-label="Сколько открыток открыто"></div></div>
 </section>
 <section class="tint" id="examples"><div class="wrap block pair">
 <div><div class="tag">Примеры подарков</div><h2>Для самого близкого человека</h2>
@@ -144,7 +153,11 @@
 <div class="tryOn">
 <div class="stage"><canvas id="lookEditor" width="640" height="420" aria-label="Выбранный образ пары"></canvas>
 <button type="button" id="tryWalk" aria-pressed="false">Пройтись</button></div>
-<div id="lookCaption"></div>
+<div class="seasonFit" id="seasonFit" role="group" aria-label="Примерить образ в разное время года">
+<button type="button" aria-pressed="true">Весна</button><button type="button" aria-pressed="false">Лето</button>
+<button type="button" aria-pressed="false">Осень</button><button type="button" aria-pressed="false">Зима</button></div>
+<label class="seasonChoice"><input type="checkbox" id="seasonal" checked><span>Одеваться по погоде</span></label>
+<div id="lookCaption" role="status"></div>
 </div>
 <div class="locker">
 <div id="closetTabs" class="switch"><button type="button">Образы</button><button type="button">Муж</button><button type="button">Жена</button></div>
@@ -190,7 +203,7 @@
     <button type="button" aria-controls="personalVoices" aria-pressed="false">Ваш голос</button>
   </div>
   <div id="personalWords">
-    <p class="personalHint">Даже одна ваша фраза станет сюрпризом. Остальное можно пропустить.</p>
+    <p class="personalHint">Достаточно одной фразы. Любое поле можно пропустить.</p>
     <div class="personalGrid">
       <label>Ласковое обращение <small>На конверте и в письме</small>
         <input id="nickname" maxlength="32" autocomplete="off" placeholder="Например, радость моя">
@@ -207,6 +220,12 @@
       <label>Фраза, которую поймёте только вы <small>Зимой, по пути домой</small>
         <textarea id="secret" maxlength="220" rows="2" placeholder="Ваша шутка или слова с особым смыслом"></textarea>
       </label>
+      <div class="extraMessage">
+        <label>Сюрприз после прогулки <small>Подсказка к настоящему подарку или приглашение</small>
+          <textarea id="surprise" maxlength="320" rows="2" placeholder="Например, загляни в карман своего пальто…"></textarea>
+        </label>
+        <button type="button" class="link" id="showSurprise" hidden>Посмотреть записку</button>
+      </div>
       <label>Ваша дуа <small>В семейном доме</small>
         <textarea id="dua" maxlength="500" rows="2" placeholder="О чём вы просите для любимого человека?"></textarea>
       </label>
@@ -298,6 +317,24 @@
 <div id="objective" aria-live="polite"></div><div id="targets"></div>
 <div id="controls"><button id="left" class="glass" aria-label="Идти влево"><i data-i="back"></i></button><button id="go" class="btn"></button><button id="right" class="glass" aria-label="Идти вправо"><i data-i="arrow"></i></button></div>
 <button id="hiddenStar" aria-label="Загадать желание" hidden></button><div id="surpriseText" role="status" hidden></div><button type="button" class="doorLink" id="openHome" hidden><i data-i="home"></i>В дом</button>
+<button type="button" id="openStars" aria-label="Собрать наше созвездие" hidden><i data-i="sky"></i>Созвездие</button>
+<section id="quietUI" aria-label="Просто побыть вдвоём" hidden>
+  <div class="quietTop">
+    <button class="glass" id="quietBack" aria-label="Вернуться"><i data-i="back"></i></button>
+    <button id="placesButton" class="glass" aria-label="Сменить место"><span></span><i data-i="down"></i></button>
+    <button class="glass" data-sound aria-label="Звуки природы"></button>
+  </div>
+  <div class="quietBottom">
+    <span id="quietHint" role="status"></span>
+    <div id="quietPlayer" hidden><audio controls id="quietAudio" aria-label="Голосовое сообщение"></audio><button id="closeListen" aria-label="Закрыть запись"><i data-i="close"></i></button></div>
+    <div class="quietTools">
+      <button id="quietHide" class="glass" aria-label="Скрыть кнопки"><i data-i="show"></i></button>
+      <button id="quietAct" class="glass">Присесть</button>
+      <button id="quietListen" class="glass" hidden><i data-i="volume"></i>Голос</button>
+      <button id="quietPhoto" class="glass" aria-label="Сохранить фотографию сцены"><i data-i="camera"></i></button>
+    </div>
+  </div>
+</section>
 <section id="roomUI" hidden aria-label="Гостиная">
   <div class="roomTop"><button id="gardenBack" class="glass" aria-label="Вернуться в сад"><i data-i="back"></i><span>В сад</span></button>
     <div><h2 id="roomName">Наш дом</h2><p id="insideHint"></p></div>
@@ -324,5 +361,5 @@
 <div id="fade"></div>
 </section>
 <dialog id="panel"></dialog>
-<script src="story.js"></script><script src="base.js"></script><script src="sound.js?v=3.2"></script><script src="couple.js?v=3.2"></script><script src="journey.js?v=3.2"></script><script src="activities.js?v=3.2"></script><script src="reply.js?v=3.2"></script><script src="director.js?v=3.2"></script><script src="hearth.js?v=3.2"></script><script src="game.js?v=3.2"></script><script src="keepsake.js?v=3.2"></script><script src="letters.js"></script><script src="vault.js"></script><script src="site.js?v=3.2"></script>
-<script src="wardrobe.js?v=3.2"></script><script src="editor.js?v=3.2"></script><script src="sharing.js?v=3.2"></script></body></html>
+<script src="story.js"></script><script src="base.js"></script><script src="sound.js?v=4"></script><script src="couple.js?v=4"></script><script src="journey.js?v=4"></script><script src="activities.js?v=4"></script><script src="reply.js?v=4"></script><script src="director.js?v=4"></script><script src="hearth.js?v=4"></script><script src="nature.js?v=4"></script><script src="stars.js?v=4"></script><script src="together.js?v=4"></script><script src="game.js?v=4"></script><script src="keepsake.js?v=4"></script><script src="letters.js"></script><script src="vault.js"></script><script src="site.js?v=4"></script>
+<script src="wardrobe.js?v=4"></script><script src="editor.js?v=4"></script><script src="sharing.js?v=4"></script></body></html>
