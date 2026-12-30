@@ -905,6 +905,16 @@ const Couple = (() => {
         act.smile[1 - giver] = p > 0.75;
         break;
       }
+      case "kindle": {
+        const up = beat(p, 0, 0.24) * (1 - beat(p, 0.58, 1));
+        const other = 1 - giver;
+        act.palms[giver] = [(giver ? 1 : -1) * up * 6, 76 - up * 44];
+        act.palms[other] = [(other ? 1 : -1) * up * 15, 76 - up * 5];
+        act.tilt[giver] = -0.21 * up;
+        act.tilt[other] = -0.11 * up;
+        act.smile[other] = p > 0.44 && p < 0.85;
+        break;
+      }
       case "warm": {
         const lift = beat(p, 0.02, 0.56),
           cover = beat(p, 0.12, 0.65);

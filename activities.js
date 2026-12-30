@@ -11,7 +11,7 @@ const Activities = (() => {
     ["Попутный ветер", "Ведите кораблик по волнам или касайтесь огоньков на воде."],
     ["На запотевшем стекле", "Нарисуйте сердце по контуру. Можно просто касаться звёздочек."],
     ["С собой в дорогу", "Что возьмём с собой? Перетащите в чемодан три сувенира или нажмите на них."],
-    ["Созвездие для двоих", "Проведите по фонарикам или касайтесь их, чтобы зажечь."],
+    ["Свет на двоих", "Задержите палец на одном фонарике или зажгите каждый касанием."],
     ["Ключ от дома", "Смахните снег, чтобы найти ключ. Можно коснуться сугроба несколько раз."],
   ];
   const games = [flowers, letters, shells, voyage, mist, suitcase, lights, unlock];
@@ -608,39 +608,75 @@ const Activities = (() => {
     }
   }
 
-  function lights({ stage, add, hint, done, burst }) {
-    const positions = [
-      [10, 36],
-      [28, 18],
-      [49, 39],
-      [70, 18],
-      [90, 36],
-      [70, 67],
-      [50, 89],
-      [30, 67],
-    ];
-    const path = [...positions, positions[0]];
-    stage.innerHTML = thread(path, "nightcord");
-    let n = 0;
-    const lanterns = positions.map(([x, y], i) =>
-      add("Фонарь " + (i + 1), x, y, "act-lamp", item(6), () => ignite(i)),
-    );
+  function lights({ root, stage, add, hint, done, burst, later, events }) {
+    // All five lanterns hang from one sagging cord, with smaller lamps in between.
+    const wire = (x) => 37 - 0.005 * (x - 50) ** 2;
+    const positions = [10, 30, 50, 70, 90].map((x) => [x, wire(x)]);
+    const path = Array.from({ length: 61 }, (_, i) => [i * 2 - 10, wire(i * 2 - 10)]);
+    stage.innerHTML = thread([[-220, -107], ...path, [320, -107]], "nightcord");
+    const line = (current.garland = { answerAt: null });
+    const beads = Array.from({ length: 21 }, (_, i) => {
+      const x = i * 5;
+      if (i % 4 === 2) return null;
+      return add("", x, wire(x), "frost-bead", "");
+    });
+    let count = 0,
+      timer;
+    function stopHolding() {
+      clearTimeout(timer);
+    }
+    events.signal.addEventListener("abort", stopHolding, { once: true });
+    const lanterns = positions.map(([x, y], i) => {
+      const el = add("Фонарь " + (i + 1), x, y, "act-lamp", item(6), () => ignite(i));
+      el.setAttribute("aria-pressed", "false");
+      el.style.setProperty("--swing", 3100 + ((i * 537) % 1100) + "ms");
+      el.style.setProperty("--lag", -i * 0.8 + "s");
+      el.oncontextmenu = (e) => e.preventDefault();
+      return el;
+    });
     function ignite(i) {
       const el = lanterns[i];
       if (el.classList.contains("lit")) return;
       el.classList.add("lit");
       el.setAttribute("aria-pressed", "true");
-      burst(...positions[i], "#ffb54d");
-      rustle(800, 0.14, 0.12);
-      if (++n === 8) {
-        stage.appendChild(threadElement(path, "heartline"));
-        done("Пусть в нашем доме всегда будет светло.", 1050);
+      for (const bead of beads.slice(i * 4, i * 4 + 5)) bead?.classList.add("lit");
+      const [x, y] = positions[i];
+      burst(x, y + 12, "#ffb54d");
+      rustle(670 + i * 41, 0.16, 0.12);
+      if (++count === lanterns.length) {
+        stopHolding();
+        done("Пусть в нашем доме всегда будет светло.", 950);
       }
     }
-    trace(stage, (x, y) => {
-      const hit = positions.findIndex(([u, v]) => Math.hypot(u - x, (v - y) * 0.8) < 11);
-      if (hit >= 0) ignite(hit);
-    });
+    function answer(i) {
+      if (line.answerAt != null || count === lanterns.length) return;
+      line.answerAt = performance.now();
+      hint("Теперь моя очередь. Смотри…");
+      root.classList.add("sharing-light");
+      const rest = lanterns
+        .map((_, j) => j)
+        .filter((j) => !lanterns[j].classList.contains("lit"))
+        .sort((a, b) => Math.abs(a - i) - Math.abs(b - i));
+      rest.forEach((j, k) => later(() => ignite(j), 270 + k * 200));
+    }
+    trace(
+      stage,
+      (x, y, first) => {
+        const hit = positions.findIndex(([u, v]) => Math.abs(x - u) < 10 && y > v - 5 && y < v + 30);
+        if (hit < 0) {
+          stopHolding();
+          return;
+        }
+        ignite(hit);
+        if (first && count < lanterns.length) {
+          stopHolding();
+          timer = setTimeout(() => answer(hit), 490);
+        }
+      },
+      stopHolding,
+    );
+    stage.onlostpointercapture = stopHolding;
+    window.addEventListener("blur", stopHolding, { signal: events.signal });
   }
 
   function unlock({ stage, add, hint, done, burst }) {
@@ -697,6 +733,9 @@ const Activities = (() => {
   return {
     start,
     close,
+    get garland() {
+      return current?.garland;
+    },
     get active() {
       return !!current;
     },

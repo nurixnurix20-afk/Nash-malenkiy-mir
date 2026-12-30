@@ -476,9 +476,14 @@ function drawWorld(t) {
   const layout = { y, w, h, W, H, top, offset, size, vertical };
   if (sc < 4) Nature.draw(c, layout, t, sc, Quiet.active);
   PathEffects.draw(c, t, sc, x, layout);
-  if (Activities.active && (w / h > 0.7 || game.querySelector(".task4"))) return;
+  const garland = Activities.garland;
+  if (Activities.active && !garland && (w / h > 0.7 || game.querySelector(".task4"))) return;
   Companion.follow(c, t, sc, { W, w, offset, x, y, size });
-  const actionPose = Director.ambient(sc, walk, x, y, size, now);
+  const spark = garland?.answerAt && !reduceMotion ? clamp((now - garland.answerAt) / 1480, 0, 1) : 0;
+  const giver = data.to === "wife" ? 0 : 1;
+  const actionPose = garland
+    ? { gesture: "kindle", progress: spark, giver }
+    : Director.ambient(sc, walk, x, y, size, now);
   const seated = Quiet.active ? Quiet.posture(c, layout, now) : null;
   Couple.together(c, x, y, size, data.look, state.walkPhase, walk, state.facing, t, {
     scene: sc,
@@ -497,6 +502,19 @@ function drawWorld(t) {
     motion: !reduceMotion,
     ...seated,
   });
+  if (garland) {
+    if (spark > 0 && spark < 1) {
+      c.save();
+      const f = clamp((spark - 0.18) / 0.5, 0, 1);
+      const hand = x + (giver ? 1 : -1) * size * 0.047;
+      const Y = y - size * (0.74 + 0.34 * f);
+      c.globalAlpha = Math.sin(spark * Math.PI);
+      glow(c, hand, Y, size * 0.31, "#ffc45fd1");
+      star(c, hand, Y, Math.max(1, size * 0.033), "#fff5b4");
+      c.restore();
+    }
+    return;
+  }
   if (Quiet.active) return;
   if (
     !walk &&
