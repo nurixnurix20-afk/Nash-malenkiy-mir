@@ -7,7 +7,9 @@ const Director = (() => {
     const x = clamp(p, 0, 1);
     return x * x * (3 - 2 * x);
   };
-  const themes = [
+  // Each direction has six shared occasions and one personal dedication.
+  // The recipient plays the game. The sender speaks and offers the gesture.
+  const forWife = [
     [
       "Эти цветы для тебя. Улыбнёшься мне?",
       "Посидим ещё немного? Мне так хорошо с тобой.",
@@ -45,18 +47,89 @@ const Director = (() => {
       "Как назовём следующую главу нашей истории?",
     ],
     [
-      "Любимый, кто сказал, что мужу нельзя дарить цветы?",
-      "Хочу пригласить тебя на свидание. Вот сюда, к морю.",
-      "Ты столько делаешь для нас. Я это вижу.",
-      "Люблю называть тебя своим мужем.",
-    ],
-    [
       "Любимая, эти цветы я выбирал с мыслями о тебе.",
       "С тобой даже минуты у моря пролетают слишком быстро.",
       "Пойдём медленнее. Я хочу послушать, как прошёл твой день.",
       "Люблю называть тебя своей женой.",
     ],
   ];
+  const forHusband = [
+    [
+      "Я заварила нам чай. Посидишь со мной, пока он горячий?",
+      "Я всё смотрю на тебя. А ты, кажется, на закат.",
+      "Дай поправлю тебе шарф. Вот так, теперь не задувает.",
+      "У тебя руки совсем холодные. Давай их сюда.",
+    ],
+    [
+      "Сегодня чай с меня. Хочу сказать тебе спасибо.",
+      "Спасибо, что рядом с тобой мне так спокойно.",
+      "Ты держишь зонт, а я поправлю тебе шарф.",
+      "Спасибо за всё, что ты делаешь для нас, даже когда я забываю это сказать.",
+    ],
+    [
+      "С годовщиной нашего никаха, родной. Я так рада, что ты мой муж.",
+      "Вот бы нам и через много лет так же сидеть вдвоём у воды.",
+      "Мне нравится заботиться о тебе. Даже в такой мелочи, как этот шарф.",
+      "В день нашего никаха мы стали семьёй. Я благодарна за это.",
+    ],
+    [
+      "Я принесла нам чай. Угадай, что у меня ещё для тебя?",
+      "Кажется, для свидания я выбрала хорошее место.",
+      "Постой секундочку, у тебя шарф съехал.",
+      "У меня есть способ согреть тебе руки. Проверим?",
+    ],
+    [
+      "Я бы сейчас налила тебе чаю и слушала, как прошёл твой день.",
+      "Скучаю по тому, как хорошо нам бывает молчать вдвоём.",
+      "Как бы я хотела сейчас поправить твой шарф и пойти с тобой дальше.",
+      "Мне не хватает твоих рук. Скорее бы снова взять тебя за руку.",
+    ],
+    [
+      "Какая наша беседа за чаем тебе запомнилась больше всего?",
+      "Что мы будем вспоминать, когда увидим такой закат?",
+      "Как ты понимаешь, что я о тебе забочусь?",
+      "С чего нам начать следующую главу?",
+    ],
+    [
+      "Любимый, твой чай готов. Давай хоть немного побудем вдвоём.",
+      "Я пригласила тебя на свидание. Вот сюда, к морю.",
+      "Подожди, я тебе шарф поправлю. Теперь можно и дальше под дождём.",
+      "Люблю называть тебя своим мужем.",
+    ],
+  ];
+  const rain = [
+    "Пойдём со мной под зонтом. Можно не спешить.",
+    "Спасибо, что под твоим зонтом и мне нашлось место.",
+    "Мне нравится, что мы идём по этой улице вместе.",
+    "А давай ещё немного прогуляемся под зонтом?",
+    "Скучаю по тебе. Сейчас бы нам под один зонт.",
+    "Как ты понимаешь, что я о тебе забочусь?",
+    "Мне так уютно с тобой под одним зонтом.",
+  ];
+  const personalLine = (story, ch) => [story.quality, "", story.gratitude, story.secret][ch] || "";
+  function scene(story, ch) {
+    const husband = story.to === "husband";
+    const giver = husband ? 1 : 0;
+    const gentle = !!story.gentle;
+    const scarf = husband && story.seasonal !== false;
+    const theme =
+      Number.isInteger(story.theme) && story.theme >= 0 && story.theme <= 7 ? Math.min(story.theme, 6) : 0;
+    const gesture = [
+      husband ? "tea" : "bouquet",
+      gentle ? "" : "lean",
+      scarf ? "scarf" : "umbrella",
+      "warm",
+      gentle ? "" : "hug",
+    ][ch];
+    const duration = ch === 0 ? 2.45 : gesture === "scarf" ? 2.6 : 1.55;
+    const line =
+      ch === 4
+        ? story.husband + " и " + story.wife
+        : husband && ch === 2 && !scarf
+          ? rain[theme]
+          : (husband ? forHusband : forWife)[theme][ch];
+    return { words: personalLine(story, ch) || line, gesture, duration, giver };
+  }
   let cut = null,
     blooms = [0, 1, 2],
     pier = null,
@@ -87,9 +160,6 @@ const Director = (() => {
   function warmPier() {
     if (!pier) pier = pic("pier.webp");
     return pier;
-  }
-  function custom(ch) {
-    return [data.quality, "", data.gratitude, data.secret][ch] || "";
   }
   function playerOff() {
     const a = $("sceneAudio");
@@ -125,9 +195,18 @@ const Director = (() => {
       : ch === 1
         ? warmPier()
         : scenes[ch];
-    const words = letter ? data.husband + " и " + data.wife : custom(ch) || (themes[data.theme] || themes[0])[ch];
+    const direction = scene(data, ch);
+    const { words } = direction;
     const voice = ch === 1 ? data.middleAudio : null;
-    const current = (cut = { ch, after, backdrop, focus: document.activeElement, timer: null, at: null });
+    const current = (cut = {
+      ch,
+      direction,
+      after,
+      backdrop,
+      focus: document.activeElement,
+      timer: null,
+      at: null,
+    });
     lastBackdrop = 0;
     game.classList.add("in-scene");
     ambience();
@@ -171,7 +250,7 @@ const Director = (() => {
         a.play().catch(() => {});
       }
       // Never interrupt the sender's words, including recordings blocked by autoplay.
-      if (!replay && !custom(ch) && !voice && !reduceMotion) {
+      if (!replay && !personalLine(data, ch) && !voice && !reduceMotion) {
         const ms = letter ? 4300 : Math.min(6600, 3200 + words.length * 27);
         current.timer = setTimeout(() => {
           if (cut === current && !document.hidden) finish();
@@ -193,7 +272,7 @@ const Director = (() => {
     const ch = id >> 1;
     if (
       (id === 0 || id === 7 || (ch === 2 && remaining().length === 2)) &&
-      ((!skipped && !reduceMotion) || custom(ch))
+      (isTrial() || (!skipped && !reduceMotion) || personalLine(data, ch))
     ) {
       play(ch, openCard);
     } else openCard();
@@ -225,11 +304,19 @@ const Director = (() => {
       const glance = pause - (sc === 0 ? 10 : 3);
       if (glance > 0 && glance < 3) return { gesture: "glance", progress: glance / 3 };
     }
-    if (!Quiet.active && sc === 5 && Math.abs(state.pos - 0.5) < 0.055 && !data.gentle)
-      return { gesture: "lean", progress: reduceMotion ? 1 : ease((p - 0.52) / 1.5) };
+    if (!Quiet.active && sc === 5 && Math.abs(state.pos - 0.5) < 0.055 && !data.gentle) {
+      // They settle on the bench, look at the lit windows, meet each other's eyes, then lean in.
+      const rest = (now - Math.max(idleStart, growAt)) / 1000;
+      return { gesture: "lean", progress: reduceMotion ? 1 : ease((rest - 3.5) / 1.9) };
+    }
     if (sc === 3 && !reduceMotion && p > 1) {
       const beat = (p - 1) % 12;
-      if (beat < 3.6) return { gesture: "warm", progress: Math.min(ease(beat), ease(3.6 - beat)) };
+      if (beat < 3.6)
+        return {
+          gesture: "warm",
+          giver: data.to === "husband" ? 1 : 0,
+          progress: Math.min(ease(beat), ease(3.6 - beat)),
+        };
     }
     return {};
   }
@@ -395,8 +482,8 @@ const Director = (() => {
       );
       if (data.cat !== false) Companion.draw(c, actorX - size * 0.74, Y + 2, size, t, false, 1);
     }
-    const gesture = ["bouquet", data.gentle ? "" : "lean", "umbrella", "warm", data.gentle ? "" : "hug"][ch];
-    const progress = reduceMotion ? 1 : ease(passed / (ch === 0 ? 2.45 : 1.55));
+    const { gesture, duration, giver } = cut.direction;
+    const progress = reduceMotion ? 1 : ease(passed / duration);
     Couple.together(c, actorX, Y, size, data.look, 0, false, 1, t, {
       scene: final ? 5 : ch,
       seasonal: data.seasonal !== false,
@@ -404,7 +491,7 @@ const Director = (() => {
       pose: summer || (final && data.gentle) ? "sit" : "idle",
       gesture,
       progress,
-      giver: data.to === "wife" ? 0 : 1,
+      giver,
       blooms,
     });
     particles(c, w, h, t, ch);
@@ -426,6 +513,7 @@ const Director = (() => {
     choose,
     warmPier,
     afterFind,
+    scene,
     sunset,
     end,
     play,

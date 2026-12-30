@@ -1,0 +1,191 @@
+.item.porcelain {
+  background: none;
+  line-height: 0;
+}
+.porcelain svg,
+.teaTray svg,
+.teaBar svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.activity.teaTime {
+  background: linear-gradient(#24172dc7, #26123760 46%, #27162f25 75%, #1d0f275c);
+}
+.teaTime .act-stage {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  width: min(94vw, 560px);
+  margin-top: 0;
+  gap: clamp(10px, 2dvh, 18px);
+  height: auto;
+}
+.teaTime .act-heading p {
+  min-height: 2.6em;
+}
+.teaTray {
+  position: relative;
+  width: min(94%, 52dvh);
+  aspect-ratio: 2;
+}
+.teaTray:before,
+.teaTray:after {
+  content: "";
+  position: absolute;
+  left: 2%;
+  bottom: 2%;
+  width: 96%;
+  height: 13%;
+  border-radius: 8px;
+  transform: skewX(-7deg);
+  background: #8c4334;
+  border: 3px solid #411e2c;
+  box-shadow:
+    inset 0 3px #f4b655,
+    0 6px #552533,
+    0 10px 10px #391c3544;
+}
+.teaTray:after {
+  height: 3%;
+  bottom: 8%;
+  background: #54253577;
+  width: 80%;
+  left: 10%;
+  box-shadow: none;
+  border: 0;
+}
+.teaTray .kettle,
+.teaStream,
+.teaCup,
+.teaLeaf {
+  position: absolute;
+  z-index: 1;
+  filter: drop-shadow(0 3px 1px #3b202943);
+}
+.teaTray .kettle {
+  width: 54%;
+  left: 1%;
+  bottom: 7%;
+  transform-origin: 55% 60%;
+  transition: transform 0.55s;
+}
+.teaCup {
+  width: 33%;
+  right: 7%;
+  bottom: 6%;
+}
+.teaTime:not(.teaReady) .vapour {
+  opacity: 0;
+}
+.teaLeaf {
+  width: 11%;
+  bottom: 9%;
+  right: 30%;
+}
+.teaLeaf svg {
+  animation: sceneRise 0.32s both;
+}
+.teaTime.brewing .kettle {
+  transform: translate(31%, -42%) rotate(31deg);
+}
+.teaTime.teaReady .kettle {
+  transform: none;
+}
+.teaStream {
+  height: 27%;
+  bottom: 45%;
+  left: 72%;
+  width: 1.8%;
+  background: #ffbf56;
+  border-left: 3px solid #bc6627;
+  transform: rotate(-4deg) scaleY(0);
+  transform-origin: top;
+  opacity: 0;
+  transition:
+    opacity 0.15s,
+    transform 0.28s;
+}
+.teaTime.brewing:not(.teaReady) .teaStream {
+  transform: rotate(-4deg);
+  opacity: 1;
+  transition-delay: 0.48s;
+}
+.teaBar {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.teaTime .teaBar button {
+  min-width: 78px;
+  font-size: 16px;
+  display: grid;
+  place-items: center;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #331c34ee;
+  color: #fff4db;
+  box-shadow: 0 3px 0 #2f1e2d;
+  border: 2px solid #ffdc9999;
+}
+.teaTime .teaBar button[aria-pressed="true"] {
+  color: #522539;
+  background: #ffedc8;
+  border-color: #fff8e6;
+  box-shadow: 0 3px #ba6f4a;
+}
+.teaTime .teaBar svg {
+  width: clamp(31px, 6dvh, 47px);
+}
+.teaTime button.pour {
+  position: relative;
+  min-width: 188px;
+  font-size: 17px;
+}
+.teaTime button.pour:disabled {
+  opacity: 0.64;
+}
+@media (min-height: 670px) and (max-aspect-ratio: 7/10) {
+  .teaTime .act-stage {
+    align-self: start;
+    margin-top: 1.5dvh;
+  }
+  .teaTime .teaTray {
+    width: min(90%, 33dvh);
+  }
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  .teaTime .act-stage {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-rows: auto auto;
+    gap: 12px 4vw;
+    width: min(84vw, 680px);
+  }
+  .teaTime .teaTray {
+    grid-row: span 2;
+    width: min(90%, 69dvh);
+    justify-self: end;
+  }
+  .teaTime button.pour {
+    justify-self: center;
+    min-height: 40px;
+    padding: 8px 16px;
+  }
+  .teaTime .teaBar button {
+    font-size: 14px;
+    min-width: 64px;
+    padding: 5px;
+  }
+  .teaTime .act-heading p {
+    min-height: 1.35em;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .teaTime * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

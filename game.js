@@ -28,11 +28,13 @@ const seasons = ["Весна", "Лето", "Осень", "Зима"],
 const finds = ["цветок", "письмо", "ракушку", "кораблик", "листок", "чемодан", "фонарь", "ключ"];
 const prizes = ["Яблоня", "Скамейка", "Пруд", "Качели", "Цветы", "Почтовый ящик", "Фонарь", "Дом"];
 const item = (i) =>
-  '<span aria-hidden="true" class="item" style="--at:' +
-  ((i % 4) * 100) / 3 +
-  "% " +
-  (Math.floor(i / 4) * 100) / 3 +
-  '%"></span>';
+  i === 11
+    ? Garden.token()
+    : '<span aria-hidden="true" class="item" style="--at:' +
+      ((i % 4) * 100) / 3 +
+      "% " +
+      (Math.floor(i / 4) * 100) / 3 +
+      '%"></span>';
 const escapeText = (v) =>
   String(v).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 $$("[data-i]").forEach((i) => (i.outerHTML = icon(i.dataset.i)));
@@ -202,10 +204,10 @@ const gardenObjects = [
   [0.148, 0.72, 0.408],
   [0.246, 0.76, 0.16],
   [0.197, 0.965, 0.245],
-  [0.308, 0.555, 0.24],
+  [0.403, 0.735, 0.202],
   [0.89, 0.816, 0.139],
   [0.64, 0.745, 0.172],
-  [0.359, 0.765, 0.268],
+  [0.56, 0.765, 0.268],
   [0.804, 0.71, 0.535],
 ];
 let camera = 0.5,
@@ -257,6 +259,7 @@ function waitForBackdrop(image) {
 }
 function drawWorld(t) {
   if (Stars.active) return;
+  if (Yard.active) return Yard.frame(ctx, t);
   if (Quiet.active && Quiet.frame(ctx, t, performance.now())) return;
   if (Director.active) return Director.draw(ctx, world.width, world.height, t, performance.now());
   if (state.room) return Hearth.draw(ctx, world.width, world.height, t, performance.now());
@@ -361,25 +364,24 @@ function drawWorld(t) {
     }
   }
   if (sc === 4) {
+    const latest = [...state.opened].at(-1);
     for (const id of state.opened) {
+      const k = reduceMotion || id !== latest ? 1 : clamp((now - growAt - 160) / 840, 0, 1);
+      const p = 1 - Math.pow(1 - k, 3);
+      if (id === 3) {
+        const q = Garden.swing(c, { W, H, w, h, top, offset }, t, p, null, data.garden);
+        Moments.bind(id, q.x, q.y, Math.max(34, q.r));
+        Yard.mark(q.x, q.ground - q.size * 1.41, w, h);
+        continue;
+      }
       const [u, v, f] = gardenObjects[id],
         s = Math.min(f * H, W * f * 0.68),
-        tree = Math.min(H, W * 0.68) * 0.408;
-      const x = (id === 3 ? W * 0.148 + tree * 0.415 : u * W) - offset,
-        Y = id === 3 ? top + H * 0.72 - tree * 0.201 : v * H + top;
-      const k = reduceMotion ? 1 : clamp((now - growAt - id * 54) / 620, 0, 1),
-        p = 1 - Math.pow(1 - k, 3) + Math.sin(k * Math.PI) * 0.07;
+        x = u * W - offset,
+        Y = v * H + top;
       Moments.bind(id, x, Y - s * 0.45, Math.max(34, s * 0.4));
-      if (id === 3) {
-        c.save();
-        c.translate(x, Y - s * 0.74);
-        c.rotate(Math.sin(t * 1.3) * 0.035);
-        c.translate(-x, -Y + s * 0.74);
-      }
-      if (id !== 3) ellipse(c, x, Y - s * 0.085, s * 0.4, s * 0.065, "#170f323f");
-      if (id === 6) glow(c, x, Y - s * 0.73, s * 0.58, "#ffbd5177");
-      drawItem(c, id + 8, x, Y - s * p * 0.43, s * p);
-      if (id === 3) c.restore();
+      ellipse(c, x, Y - s * 0.085, s * 0.4 * p, s * 0.065 * p, "#170f323f");
+      if (id === 6 && p) glow(c, x, Y - s * 0.73, s * 0.58 * p, "#ffbd5177");
+      if (p) drawItem(c, id + 8, x, Y - s * p * 0.43, s * p);
     }
   } else if (finish && !vertical) {
     drawItem(c, 13, W * 0.673 - offset, top + H * 0.674, H * 0.173);
@@ -477,7 +479,14 @@ function drawWorld(t) {
   if (sc < 4) Nature.draw(c, layout, t, sc, Quiet.active);
   PathEffects.draw(c, t, sc, x, layout);
   const garland = Activities.garland;
-  if (Activities.active && !garland && (w / h > 0.7 || game.querySelector(".task4"))) return;
+  if (
+    Activities.active &&
+    !garland &&
+    (w / h > 0.7 ||
+      game.querySelector(".task4") ||
+      ((w / h > 0.54 || world.clientHeight < 700) && game.querySelector(".teaTime")))
+  )
+    return;
   Companion.follow(c, t, sc, { W, w, offset, x, y, size });
   const spark = garland?.answerAt && !reduceMotion ? clamp((now - garland.answerAt) / 1480, 0, 1) : 0;
   const giver = data.to === "wife" ? 0 : 1;
@@ -494,9 +503,8 @@ function drawWorld(t) {
         ? "joy"
         : !Quiet.active && finish && Math.abs(state.pos - 0.5) < 0.055
           ? "sit"
-          : state.garden
-            ? "look"
-            : "idle",
+          : "idle",
+    gaze: state.garden && !walk ? Yard.gaze(now) : 0,
     sitProgress: reduceMotion ? 1 : clamp((now - sceneAt) / 650, 0, 1),
     seasonal: data.seasonal !== false,
     motion: !reduceMotion,
@@ -551,6 +559,12 @@ function drawWorld(t) {
   if (!walk && state.garden)
     pixelHeart(c, x, y - size * (1.095 + 0.025 * Math.sin(t * 2)), Math.max(2, Math.round(size / 47)));
   if (finish) {
+    Yard.mark(
+      W * (vertical ? 0.23 : 0.195) - offset,
+      top + H * (vertical ? 0.503 : world.clientHeight < 520 ? 0.527 : 0.455),
+      w,
+      h,
+    );
     const btn = $("openHome");
     const dx = (W * (vertical ? 0.832 : 0.867) - offset) / w;
     btn.style.left = clamp(dx, 0.13, 0.866) * 100 + "%";
@@ -571,7 +585,8 @@ function drawItem(c, i, x, y, s) {
   if (sprites.naturalWidth)
     c.drawImage(sprites, (i % 4) * 160, Math.floor(i / 4) * 160, 160, 160, x - s / 2, y - s / 2, s, s);
 }
-const progressKey = () => "semya.mir." + (window.giftId || "demo");
+const progressKey = () =>
+  "semya.mir." + (window.giftId || (window.story.to === "husband" ? "demo-husband" : "demo"));
 function resume() {
   try {
     return JSON.parse(localStorage.getItem(progressKey()) || "[]").filter(
@@ -590,7 +605,11 @@ function remember() {
 function nextChapter() {
   return [0, 1, 2, 3].find((i) => ![i * 2, i * 2 + 1].every((id) => state.opened.has(id))) ?? 4;
 }
+function isTrial() {
+  return testing === "trial";
+}
 function remaining() {
+  if (isTrial()) return state.opened.has(0) ? [] : [0];
   return [2 * state.chapter, 2 * state.chapter + 1].filter((i) => !state.opened.has(i));
 }
 function stop() {
@@ -602,6 +621,7 @@ function stop() {
 function gameBlocked() {
   return (
     Stars.active ||
+    Yard.active ||
     Quiet.room ||
     state.room ||
     Director.active ||
@@ -613,7 +633,8 @@ function gameBlocked() {
   );
 }
 function startGame(custom = null, reset = false) {
-  testing = !!custom;
+  testing = custom?.trial ? "trial" : !!custom;
+  game.classList.toggle("trial", isTrial());
   data = custom || window.story;
   state.opened = new Set(testing || reset ? [] : resume());
   if (state.room) Hearth.leave(false);
@@ -621,6 +642,7 @@ function startGame(custom = null, reset = false) {
   remember();
   game.hidden = false;
   state.active = true;
+  for (const el of $$("body > header,body > main")) el.inert = true;
   fitWorld();
   stop();
   const ch = nextChapter();
@@ -647,8 +669,9 @@ function enter(ch, garden = false, fade = true) {
     state.chapter = ch;
     state.facing = ch % 2 ? 1 : -1;
     const latest = [...state.opened].at(-1);
-    const focus = [0.225, 0.178, 0.265, 0.182, 0.814, 0.56, 0.45, 0.5];
-    camera = state.pos = garden && state.opened.size < 8 ? (focus[latest] ?? 0.5) : 0.5;
+    const focus = [0.274, 0.35, 0.31, 0.269, 0.78, 0.524, 0.445, 0.5];
+    state.pos = garden && state.opened.size < 8 ? (focus[latest] ?? 0.5) : 0.5;
+    camera = Yard.enter(garden, latest);
     sceneAt = growAt = performance.now();
     ambience();
     if (garden && nextChapter() < 4) scenes[nextChapter()].decode().catch(() => {});
@@ -662,6 +685,7 @@ function enter(ch, garden = false, fade = true) {
   else reveal();
 }
 function exitGame() {
+  Yard.close();
   Stars.close();
   Quiet.close(false);
   Director.cancel();
@@ -672,6 +696,7 @@ function exitGame() {
   pendingBackdrop = null;
   worldLoad.hidden = true;
   state.active = false;
+  for (const el of $$("body > header,body > main")) el.inert = false;
   state.busy = false;
   game.classList.remove("changing");
   stop();
@@ -679,11 +704,12 @@ function exitGame() {
   closePanel();
   if (testing === true) $("editor").showModal();
   testing = false;
+  game.classList.remove("trial");
   data = window.story;
   updateStart();
 }
 function updateStart() {
-  const n = resume().length;
+  const n = window.Shop?.locked ? 0 : resume().length;
   $("startLabel").textContent = n
     ? n === 8
       ? "Наш мир"
@@ -702,12 +728,16 @@ function hud() {
     n = state.opened.size,
     done = n === 8,
     ids = remaining();
-  $("hiddenStar").hidden = g;
+  $("objective").classList.toggle("longNames", g && data.husband.length + data.wife.length > 19);
+  $("hiddenStar").hidden = g || isTrial();
+  $("chapter").disabled = isTrial();
   $("openHome").hidden = $("openStars").hidden = !(g && done);
   $("chapter").textContent = g
     ? data.homeName || (done ? "Мы дома" : "Наш сад")
-    : seasons[ch] + " · " + (ch + 1) + "/4";
-  $("chapter").setAttribute("aria-label", "О путешествии и управлении");
+    : isTrial()
+      ? "Весна · Демо"
+      : seasons[ch] + " · " + (ch + 1) + "/4";
+  $("chapter").setAttribute("aria-label", isTrial() ? "Весна · Демо" : "О путешествии и управлении");
   $("score").textContent = n + "/8";
   $("house").innerHTML = icon(g && !done ? "back" : "home");
   $("house").setAttribute("aria-label", g ? (done ? "Войти в дом" : "К прогулке") : "Семейный мир");
@@ -717,11 +747,11 @@ function hud() {
         .map(
           (i) =>
             '<button class="hot" aria-label="Найти ' +
-            finds[i] +
+            Tea.label(i) +
             '" data-id="' +
             i +
             '">' +
-            item(i) +
+            Tea.token(i) +
             "</button>",
         )
         .join("");
@@ -748,10 +778,10 @@ function hud() {
     : "<strong>" +
       escapeText(Moments.mood(data, ch)) +
       "</strong><span>" +
-      (ids.length === 2
+      (isTrial() || ids.length === 2
         ? "Коснитесь находки или идите к ней"
         : ids.length
-          ? "Осталось найти " + finds[ids[0]]
+          ? "Осталось найти " + Tea.label(ids[0])
           : "Оба воспоминания найдены") +
       "</span>";
   $$("#gifts button").forEach((b, i) => (b.onclick = () => memory(i, true)));
@@ -762,7 +792,7 @@ function hud() {
         ? "К прогулке"
         : "Дальше · " + seasons[nextChapter()]
     : ids.length
-      ? item(ids[0]) + "Найти " + finds[ids[0]]
+      ? Tea.token(ids[0]) + "Найти " + Tea.label(ids[0])
       : icon("home") + " В наш сад";
 }
 function goTo(i) {
@@ -836,7 +866,7 @@ function updateMovement(dt, now) {
           return;
         }
   }
-  const dest = state.pos + direction * 0.026;
+  const dest = Yard.follow(state.pos + direction * 0.026, direction);
   camera = lerp(camera, dest, 1 - Math.exp(-dt * 5.5));
 }
 function manual(dir) {
@@ -868,7 +898,7 @@ world.onpointerdown = (e) => {
   const px = (e.clientX * world.width) / world.clientWidth,
     py = (e.clientY * world.height) / world.clientHeight;
   if (Quiet.active && Quiet.tap(px, py)) return;
-  if (Companion.pet(px, py) || Director.tap(px, py)) return;
+  if (Companion.pet(px, py) || (!isTrial() && Director.tap(px, py))) return;
   if (!state.garden && Nature.tap(px, py, view(), state.chapter)) return;
   const { W, offset, w } = view(),
     x = (offset + (e.clientX * w) / world.clientWidth) / W;
@@ -902,6 +932,10 @@ $("house").onclick = () => {
 $("journal").onclick = () => album();
 $("chapter").onclick = () => help();
 window.addEventListener("keydown", (e) => {
+  if (Yard.active) {
+    if (!panel.open && e.key === "Escape") Yard.close();
+    return;
+  }
   if (Quiet.key(e) || Hearth.key(e)) return;
   if (gameBlocked()) return;
   if (e.key === "Escape") exitGame();
@@ -1015,7 +1049,7 @@ function drawCalendar(month) {
           '<button data-entry="' +
           m.i +
           '">' +
-          item(m.i) +
+          Tea.token(m.i) +
           "<span>" +
           escapeText(m.title) +
           "<small>" +
@@ -1053,7 +1087,7 @@ function album() {
             '" ' +
             (state.opened.has(i) ? "" : "disabled") +
             ">" +
-            item(i) +
+            Tea.token(i) +
             "<span>" +
             escapeText(state.opened.has(i) ? m.title : seasons[i >> 1]) +
             "<small>" +
@@ -1165,7 +1199,7 @@ function memory(i, replay = false, back = closePanel) {
     state.opened.add(i);
     remember();
     // Warm up the approaching garden behind the postcard.
-    if (!remaining().length) {
+    if (!isTrial() && !remaining().length) {
       const n = state.opened.size === 8 ? (world.width / world.height < 0.88 ? 6 : 5) : 4;
       scenes[n].decode().catch(() => {});
     }
@@ -1174,6 +1208,11 @@ function memory(i, replay = false, back = closePanel) {
   const finish = () => {
     if (replay) return back();
     closePanel();
+    if (isTrial()) {
+      exitGame();
+      window.Shop.finished();
+      return;
+    }
     Moments.joy();
     if (!remaining().length) {
       if (state.chapter === 1) Director.sunset(() => enter(1, true));
@@ -1199,7 +1238,15 @@ function memory(i, replay = false, back = closePanel) {
       "</small><b>" +
       prizes[i] +
       "</b></div></div>" +
-      action(replay ? "Назад" : remaining().length ? "Продолжить прогулку" : "Увидеть наш мир"),
+      action(
+        isTrial()
+          ? "Завершить демо"
+          : replay
+            ? "Назад"
+            : remaining().length
+              ? "Продолжить прогулку"
+              : "Увидеть наш мир",
+      ),
     finish,
     "memory",
   );

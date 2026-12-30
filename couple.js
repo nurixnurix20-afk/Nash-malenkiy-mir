@@ -198,6 +198,11 @@ const Couple = (() => {
   // The heel moves backwards at ground speed while planted, then clears
   // the ground and swings forwards. The knee bends in front, using two bones.
   function gait(phase, far, woman, walking, sitting, act, scale, stride = 1) {
+    if (act?.name === "scarf") {
+      // The trailing foot stays planted as they take one small step closer.
+      const distance = (act.close * 7) / scale;
+      return { x: far ? 4 + distance : -5 - distance, lift: far ? Math.sin(act.close * PI) * 4 : 0, turn: 0 };
+    }
     if (act?.name === "petal") {
       const t = act.close;
       return { x: far ? 4 + t * 8 : -5 - t * 10, lift: far ? Math.sin(PI * t) * 3 : 0, turn: 0 };
@@ -381,7 +386,7 @@ const Couple = (() => {
       }
     }
   }
-  function collar(p, f, scarf, woman, wind, season) {
+  function collar(p, f, scarf, woman, wind, season, tuck = 0) {
     const frost = season === 3;
     const trim = woman ? scarf : dye(blend(fabrics[p[3]], fabrics[p[1]], 0.11));
     if (frost) {
@@ -400,7 +405,7 @@ const Couple = (() => {
       }
     }
     if (woman) return;
-    const flap = -8 + wind * 0.65,
+    const flap = -8 + wind * 0.65 + 6 * tuck,
       h = frost ? 63 : 55;
     path(
       `M-10 33L-3 34Q-1 47 ${flap + 7} ${h - 1}L${flap - 4} ${h - 2}L-13 39Z`,
@@ -410,7 +415,7 @@ const Couple = (() => {
     line(`M${flap - 4} ${h - 6}l10 1 M${flap - 4} ${h - 4}l10 1`, trim[5]);
     for (let i = 0; i < 4; i++) line(`M${flap - 3 + i * 2.7} ${h - 1}l${wind * 0.13} 3`, trim[2], 1.55);
     path(
-      "M-12 28Q-4 33 11 31 Q18 35 12 42 Q1 47 -13 39Z",
+      `M-12 28Q-4 33 11 31 Q${18 + 2 * tuck} ${35 - 3 * tuck} 12 ${42 - 3 * tuck} Q1 47 -13 39Z`,
       grad(-12, 33, 13, 38, trim[1], trim[3], trim[4]),
       trim[0],
       1.3,
@@ -539,7 +544,7 @@ const Couple = (() => {
     }
   }
 
-  function face(p, skin, woman, blink, joy, look) {
+  function face(p, skin, woman, blink, joy, gaze) {
     const beard = !woman && p[6];
     const glasses = woman ? p[6] : p[9];
     const hairTone = woman ? dye(fabrics[p[3]]) : dye(hair[p[5]]);
@@ -569,14 +574,14 @@ const Couple = (() => {
     // A readable profile with a shaded upper lid and a small reflected highlight.
     path("M9 13Q11 13 11 17L9 16 M9 22L12 21L11 22Z", skin[2]);
     line("M12 17L14 20", skin[5], 0.9);
-    const e = look ? 9 : 7;
+    const e = 7 + gaze * 0.7;
     line(`M${e - 4} 14 q3 -1.8 6 -.2`, hairTone[0], woman ? 1.15 : 1.55);
     if (blink || joy) line(`M${e - 2.8} 18 Q${e} ${joy ? 15.7 : 20} ${e + 2} 18`, ink, 1.4);
     else {
       dot(e, 18.1, 2.38, skin[4], 2.65);
-      dot(e + 0.45, 18, 1.85, "#351d2b", 2.65);
+      dot(e + 0.45, 18 - Math.abs(gaze) * 0.65, 1.85, "#351d2b", 2.65);
       line("M5 16 Q7 15 9 16", ink, 1.1);
-      dot(e + 0.45, 16.9, 0.8, "#fff9d8");
+      dot(e + 0.45, 16.9 - Math.abs(gaze) * 0.65, 0.8, "#fff9d8");
       if (woman) line(`M${e - 3} 15.5 l1.6 1.5 h3`, ink, 1.35);
     }
     line("M3 22 l2 .3 m1.5 -.2 h1", rgbMix(tones[p[woman ? 5 : 8]], "#dc615a", 0.55), 1.6);
@@ -593,13 +598,17 @@ const Couple = (() => {
   }
   // Three-quarter view for the few frames between the two profiles.
   // Keep the eyes level and draw the second brow as the face turns in.
-  function turningFace(p, skin, woman, turn, blink) {
+  function turningFace(p, skin, woman, turn, blink, gaze) {
     c.save();
     const h = woman ? dye(fabrics[p[3]]) : dye(hair[p[5]]);
     const glasses = woman ? p[6] : p[9];
     const scarf = woman && p[2] === 2;
     const beard = !woman && p[6];
-    c.translate((1 - turn) * 8, 0);
+    const reverse = gaze < -0.5;
+    if (reverse) c.scale(-1, 1);
+    const focus = Math.abs(gaze);
+    c.translate((1 - turn) * 8, -focus);
+
     if (woman) {
       path("M-13 21 Q-14 8 0 7 Q13 7 13 20 Q12 34 0 34 Q-12 33 -13 21Z", h[1], h[0], 1.3);
       line("M-12 14 Q0 0 12 14", h[5], 1.3);
@@ -635,8 +644,9 @@ const Couple = (() => {
       line("M3 14Q6 12 9 14", ink, 1.3);
       if (blink) line("M3 18Q6 20 8 18", ink, 1.45);
       else {
-        dot(5.5, 17.5, 1.75, ink, 2.38);
-        dot(5.9, 16.75, 0.8, sun);
+        const X = 5.5 + dir * (reverse ? 1 : -1) * focus;
+        dot(X, 17.5 - focus * 0.75, 1.75, ink, 2.38);
+        dot(X + 0.4, 16.75 - focus * 0.75, 0.8, sun);
       }
       if (glasses) {
         path("M.5 16 H10 V19 Q7 24 2 20Z", "#aef1ff22", ink, 1.05);
@@ -647,11 +657,11 @@ const Couple = (() => {
     c.restore();
   }
 
-  function manHead(p, skin, blink, joy, look, turn = 0) {
+  function manHead(p, skin, blink, joy, look, turn, gaze) {
     const h = dye(hair[p[5]]),
       style = p[4],
       hat = p[7];
-    if (!look) face(p, skin, false, blink, joy, false);
+    if (!look) face(p, skin, false, blink, joy, gaze);
     const fill = grad(-15, 7, 10, 19, h[3], h[2], h[1]);
     path(
       "M-9 29 Q-17 23 -16 15 Q-16 2 -5 1 Q8 -2 14 9 L8 11 L4 10 L1 15 L0 21 L-4 22 L-5 28 L-8 26Z",
@@ -703,7 +713,7 @@ const Couple = (() => {
       line("M-13 10 Q-7 1 6 4 M-12 14 Q-9 6 -4 7 M2 8 L11 7", h[4], 1.5);
       line("M-13 16 L-10 15 M-13 20 L-10 19 M-9 11 L-5 10", h[1], 1.3);
     }
-    if (turn > 0.3) turningFace(p, skin, false, turn, blink);
+    if (turn > 0.3) turningFace(p, skin, false, turn, blink, gaze);
     if (hat) {
       const f = dye(fabrics[hat === 1 ? 0 : hat === 2 ? 7 : p[1]]);
       path("M-17 14 Q-18 -3 -5 -4 Q11 -8 16 6 L16 9 Q-2 7 -17 14Z", grad(-14, 4, 12, 8, f[1], f[3], f[4]), f[0]);
@@ -723,7 +733,7 @@ const Couple = (() => {
       }
     }
   }
-  function veil(p, f, skin, blink, joy, look, wind, act) {
+  function veil(p, f, skin, blink, joy, look, wind, act, gaze) {
     const tail = p[2] === 1 ? 85 : 55;
     // The scarf follows a tilt at the crown but hangs vertically at the hem.
     const drape = (x, y) => {
@@ -735,7 +745,7 @@ const Couple = (() => {
     };
     path("M-17 22 Q-21 -2 0 1 Q15 2 17 18 L17 27 L9 36 L-14 32Z", grad(-15, 8, 16, 15, f[2], f[4], f[3]), f[0]);
     if (!look) {
-      face(p, skin, true, blink, joy, false);
+      face(p, skin, true, blink, joy, gaze);
       if (p[2] === 2) {
         path("M0 20 Q10 23 16 20 L14 36 L2 33Z", f[1], f[0]);
         line("M2 23 Q10 26 15 23", f[3], 1.5);
@@ -888,6 +898,49 @@ const Couple = (() => {
         };
         break;
       }
+      case "tea": {
+        // Keep both rims level. His fingers find the handle before she lets go.
+        const present = beat(p, 0.03, 0.43),
+          take = beat(p, 0.56, 0.91),
+          grip = beat(p, 0.14, 0.47),
+          release = beat(p, 0.49, 0.79),
+          herCup = beat(p, 0.56, 0.97);
+        const x = 7 - present * 8 - take * 13,
+          y = 55 - 6 * present + 4 * take;
+        const x2 = 26 - herCup * 10,
+          y2 = 69 - herCup * 14;
+        act.cups = [
+          [x, y],
+          [x2, y2],
+        ];
+        act.palms[0] = [lerp(-17, x - 10, grip), lerp(76, y + 4, grip)];
+        act.support[0] = [lerp(-38, x - 2, grip), lerp(76, y + 11, grip)];
+        act.palms[1] = [lerp(x + 5, x2 - 5, release), lerp(y + 10, y2 + 10, release)];
+        act.support[1] = [x2 + 9, y2 + 5];
+        act.tilt = [0.18 * grip - 0.1 * take, 0.16 * present - 0.12 * release];
+        act.smile = [p > 0.67 && p < 0.92, p > 0.42 && p < 0.66];
+        break;
+      }
+      case "scarf": {
+        const close = (act.close = beat(p, 0, 0.32) * (1 - beat(p, 0.75, 1)));
+        const reach = beat(p, 0.16, 0.41) * (1 - beat(p, 0.66, 0.91));
+        const brush = beat(p, 0.39, 0.61);
+        const lift = (act.tuck = Math.sin(brush * PI));
+        const size = stature(pair[0], false, 0, act);
+        const width = [1, 0.872, 1.22][pair[0][11] || 0];
+        act.key += ":" + size + ":" + width;
+        act.gap -= close * 7;
+        act.canopy = { x: -3, y: 54, spread: 1 };
+        const collarX = -act.gap + (12 - 5 * brush) * size * width;
+        const collarY = 128 - (86 + 4 * lift) * size;
+        act.palms = [
+          [-3, 54],
+          [lerp(-1, collarX, reach), lerp(64, collarY, reach)],
+        ];
+        act.tilt = [0.19 * reach, 0.115 * close];
+        act.smile = [p > 0.51 && p < 0.79, p > 0.69 && p < 0.95];
+        break;
+      }
       case "bouquet": {
         const d = giver ? 1 : -1,
           lift = beat(p, 0.02, 0.47),
@@ -916,20 +969,22 @@ const Couple = (() => {
         break;
       }
       case "warm": {
-        const lift = beat(p, 0.02, 0.56),
-          cover = beat(p, 0.12, 0.65);
-        const rub = Math.sin(beat(p, 0.54, 1) * PI * 3);
-        const inside = lerp(76, 49, lift) + 1.4 * rub;
-        for (const i of [0, 1]) {
-          const d = i ? 1 : -1;
-          act.palms[i] = [d * 1.6 * lift, inside + i * 4 * lift];
-          act.support[i] = [
-            d * (36 - 34 * cover),
-            lerp(76, inside + 5, cover) + d * rub * 2 + 9 * Math.sin(cover * PI),
-          ];
-          act.tilt[i] = lift * (i ? 0.11 : 0.25);
-        }
-        act.soft = [p > 0.56, p > 0.63];
+        // The sender wraps both hands around the recipient's still hands.
+        const other = 1 - giver,
+          d = giver ? 1 : -1;
+        const lift = beat(p, 0.02, 0.49),
+          cover = beat(p, 0.21, 0.65);
+        const rub = Math.sin(beat(p, 0.58, 1) * PI * 3);
+        const x = d * 4 * lift,
+          y = lerp(76, 52, lift);
+        act.palms[other] = [x, y];
+        act.support[other] = [lerp(-d * 36, x - d * 6, lift), y + 3 * lift];
+        act.palms[giver] = [x - d * 1.5 * lift, y + (6 + rub) * lift];
+        act.support[giver] = [lerp(d * 36, x - d * 3, cover), lerp(76, y - 5, cover) - rub * 2];
+        act.tilt[giver] = 0.25 * lift;
+        act.tilt[other] = 0.1 * lift;
+        act.soft[giver] = p > 0.52;
+        act.soft[other] = p > 0.69;
         break;
       }
       case "umbrella": {
@@ -997,7 +1052,7 @@ const Couple = (() => {
       dst.restore();
       return;
     }
-    if (!act.bunch && !act.canopy && act.name !== "hug") return;
+    if (!act.bunch && !act.cups && !act.canopy && act.name !== "hug") return;
     if (!propLayer) {
       propLayer = document.createElement("canvas");
       propLayer.width = 184;
@@ -1005,7 +1060,13 @@ const Couple = (() => {
     }
     // One cached frame. Reusing the static bouquet or a resting arm saves
     // path construction on every world redraw, even at high refresh rates.
-    const extra = act.canopy ? [act.canopy.y, Math.round(t * 20)] : act.bunch ? act.bunch.blooms : pair;
+    const extra = act.cups
+      ? Math.round(t * 12)
+      : act.canopy
+        ? [act.canopy.y, Math.round(t * 20)]
+        : act.bunch
+          ? act.bunch.blooms
+          : pair;
     const key = [act.key, act.scene, extra].join("|");
     if (propKey !== key) {
       propKey = key;
@@ -1015,6 +1076,7 @@ const Couple = (() => {
       c.save();
       c.translate(92, 78);
       if (act.canopy) umbrella(act.canopy, t);
+      if (act.cups) act.cups.forEach(([x, y], i) => teacup(x, y, i, extra / 12));
       if (act.bunch) bouquet(act.bunch);
       if (act.name === "hug") embraceArms(act, pair);
       const [, shade, tint] = lighting(act.scene, act.light);
@@ -1028,6 +1090,36 @@ const Couple = (() => {
     dst.imageSmoothingEnabled = false;
     dst.drawImage(propLayer, x - (s * 92) / 128, y - (s * 206) / 128, (s * 184) / 128, (s * 220) / 128);
     dst.restore();
+  }
+
+  function teacup(x, y, i, t) {
+    const color = i ? ["#862443", "#e46464", "#ffac84"] : ["#21545e", "#20888a", "#81ded1"];
+    c.save();
+    c.translate(x, y);
+    c.scale(i ? 0.92 : -1, i ? 0.92 : 1);
+    // Porcelain, gilt lip, tea, hand-painted flower and a small reflected highlight.
+    line("M7 1Q15 -1 12 5Q11 8 7 7", ink, 3.8);
+    line("M7 1Q15 -1 12 5Q11 8 7 7", gold, 1.5);
+    path(
+      "M-9 0Q-9 9 -4 10Q0 11 4 10Q9 9 9 0Z",
+      grad(-9, 0, 9, 0, color[0], color[1], color[2], color[1]),
+      ink,
+      1.4,
+    );
+    path("M-9 0Q-9 -4 0 -4Q9 -4 9 0Q5 3 0 3Q-6 3 -9 0Z", "#ffe3ae", ink, 1.3);
+    dot(0, -0.2, 7, "#984124", 1.85);
+    dot(1, -0.5, 4.7, "#dc833b", 0.95);
+    line("M-7 4L-6 6M-3 9Q0 10 4 9", sun, 1.35);
+    for (const d of [0, 1.57, 3.14, 4.71]) dot(1.7 * Math.cos(d), 5.7 + 1.6 * Math.sin(d), 0.95, "#fff4cf");
+    dot(0, 5.7, 1, gold);
+    for (let k = 0; k < 2; k++) {
+      const phase = t * (2.5 + 0.4 * k) + i * 2.7;
+      const shift = Math.sin(phase + k * 3) * 2.3;
+      const h = 12 + Math.sin(phase * 0.69) * 3 + 6 * k;
+      c.globalAlpha = 0.7 + 0.18 * Math.sin(phase);
+      line(`M${k * 5 - 3} -5 q${shift - 5} -4 ${shift} ${-h * 0.48} t${shift} ${-h * 0.52}`, "#fff8df", 1.85);
+    }
+    c.restore();
   }
 
   function umbrella({ x, y, spread }, t) {
@@ -1192,12 +1284,17 @@ const Couple = (() => {
     const sit = seatProgress(pose, options.sitProgress),
       act = options.action,
       index = +woman,
-      look = !!options.away || pose === "look",
+      look = !!options.away || (pose === "look" && options.gaze == null),
       joy = act?.smile[index] || pose === "joy";
     const liftArms = joy && !act;
     const scale = stature(p, woman, sit, act);
     const stride = options.stride ?? (walking ? 1 : 0),
       turn = options.turn || 0;
+    // A garden glance leads with the eyes, then turns the neck while both
+    // feet stay planted. Keep the scarf's drape and the shoulders in place.
+    const gaze = !walking && !look ? Math.round((options.gaze || 0) * dir * 16) / 16 : 0;
+    const swivel = beat(-gaze, woman ? 0.05 : 0, woman ? 1 : 0.93);
+    const headTurn = Math.max(turn, swivel < 0.5 ? swivel * 2 : 1 - (swivel - 0.5) * 0.79);
     const shape = [1, 0.872, 1.22][p[woman ? 8 : 11] || 0];
     const [rimLight, shade, tint] = lighting(scene, options.light);
     const cloth = dye(fabrics[p[1]]),
@@ -1230,6 +1327,7 @@ const Couple = (() => {
       sit,
       stride,
       turn,
+      gaze,
       frame,
       blink,
       breath,
@@ -1352,20 +1450,35 @@ const Couple = (() => {
       arm(true);
       if (season === 3) snow(woman);
       path("M-6 28 H4 V36 Q-1 35 -6 33Z", skin[2]);
-      if (season === 3 || season === 2) collar(p, cloth, scarf, woman, wind, season);
-      c.translate(-1 * turn, 30 + breath + 1.5 * turn + (act?.down[index] || 0));
+      if (season === 3 || season === 2 || (act?.name === "scarf" && !woman))
+        collar(p, cloth, scarf, woman, wind, season, act?.tuck);
+      c.translate(-headTurn, 30 + breath + 1.5 * turn + (act?.down[index] || 0));
       c.rotate(
-        (act?.tilt[index] || 0) +
+        (act?.tilt[index] || 0) -
+          0.17 * gaze +
           (walking ? Math.sin(phase * 2 + 0.38) * 0.022 * stride : 0) +
           (woman ? -1 : 1) * 0.025 +
           nod * 0.027 +
           (liftArms ? 0.08 : sit ? 0.06 : 0),
       );
       c.translate(0, -30);
-      if (woman) {
-        veil(p, scarf, skin, blink, joy, look || turn > 0.3, wind, act);
-        if (!look && turn > 0.3) turningFace(p, skin, true, turn, blink);
-      } else manHead(p, skin, blink, joy, look || turn > 0.3, look ? 0 : turn);
+      // Pass through a three-quarter view on the way to a side profile. The
+      // lower part of her veil stays over her shoulders during the turn.
+      if (swivel > 0.88 && turn < 0.1) {
+        if (woman) veil(p, scarf, skin, blink, joy, true, wind, act, gaze);
+        c.save();
+        c.scale(-1, 1);
+        if (woman) {
+          c.beginPath();
+          c.rect(-22, -7, 44, 43);
+          c.clip();
+          veil(p, scarf, skin, blink, joy, false, -wind, act, -gaze);
+        } else manHead(p, skin, blink, joy, false, 0, -gaze);
+        c.restore();
+      } else if (woman) {
+        veil(p, scarf, skin, blink, joy, look || headTurn > 0.3, wind, act, gaze);
+        if (!look && headTurn > 0.3) turningFace(p, skin, true, headTurn, blink, gaze);
+      } else manHead(p, skin, blink, joy, look || headTurn > 0.3, look ? 0 : headTurn, gaze);
       // A warm contour on the side facing the strongest light, changing in winter.
       c.globalCompositeOperation = "source-atop";
       const outer = woman ? scarf : dye(hair[p[5]]);
@@ -1443,7 +1556,7 @@ const Couple = (() => {
     walking = pose === "walk";
     const motion = options.motion ? movement(dst, t, scene, walking, dir) : null;
     const action = choreography(options, sit, phase, walking, pair || defaults);
-    const showBench = pose === "sit" && options.bench !== false;
+    const showBench = pose === "sit" && options.bench !== false && !options.noBench;
     if (showBench && !options.away) bench(dst, x, y, s);
     if (action?.canopy) playProps(dst, x, y, s, action, pair || defaults, t);
     for (let i = 0; i < 2; i++) {
@@ -1460,28 +1573,30 @@ const Couple = (() => {
       const angle = phase + i * 0.36;
       const depth = (i ? 1.8 : -1.8) * stride;
       const Y = y + (s * depth) / 128;
-      // A soft scene-coloured cast shadow plus short moving contact shadows.
-      c = dst;
-      dst.save();
-      dst.translate(X, Y);
-      dst.scale((facing * height) / 128, height / 128);
-      const shade = lighting(scene, options.light)[1];
-      if (!sit && scene <= 3) {
-        const dx = (scene === 0 ? -14 : scene === 3 ? 16 : -7) * facing;
+      if (!options.noBench) {
+        // A soft scene-coloured cast shadow plus short moving contact shadows.
+        c = dst;
         dst.save();
-        dst.transform(1, 0, dx / 8, 1, 0, 0);
-        dot(0.5, 4, 19, shade + "22", 4.9);
-        dot(0, 8, 15, shade + "14", 3.3);
+        dst.translate(X, Y);
+        dst.scale((facing * height) / 128, height / 128);
+        const shade = lighting(scene, options.light)[1];
+        if (!sit && scene <= 3) {
+          const dx = (scene === 0 ? -14 : scene === 3 ? 16 : -7) * facing;
+          dst.save();
+          dst.transform(1, 0, dx / 8, 1, 0, 0);
+          dot(0.5, 4, 19, shade + "22", 4.9);
+          dot(0, 8, 15, shade + "14", 3.3);
+          dst.restore();
+        }
+        dot(0, 0, 29, shade + "38", 3.9);
+        dot(-5, -1, 22, shade + "34", 3.5);
+        for (const far of [false, true]) {
+          const { x: dx, lift } = gait(angle, far, woman, stepping, sit, action, scale, stride);
+          dst.globalAlpha = Math.max(0.08, 0.62 - lift * 0.055);
+          dot(dx + 2, 0.2, 11, "#311830", 1.7);
+        }
         dst.restore();
       }
-      dot(0, 0, 29, shade + "38", 3.9);
-      dot(-5, -1, 22, shade + "34", 3.5);
-      for (const far of [false, true]) {
-        const { x: dx, lift } = gait(angle, far, woman, stepping, sit, action, scale, stride);
-        dst.globalAlpha = Math.max(0.08, 0.62 - lift * 0.055);
-        dot(dx + 2, 0.2, 11, "#311830", 1.7);
-      }
-      dst.restore();
       draw(dst, X, Y, height, woman, facing, pair, angle, stepping, t, true, {
         stride,
         turn,
@@ -1489,6 +1604,7 @@ const Couple = (() => {
         light: options.light,
         seasonal: options.seasonal,
         away: options.away,
+        gaze: options.gaze,
         pose,
         depth,
         sitProgress: sit,

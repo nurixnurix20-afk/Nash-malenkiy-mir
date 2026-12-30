@@ -5,7 +5,7 @@
 const Activities = (() => {
   let current = null;
   const titles = [
-    ["Букет для тебя", "Выберите любые три цветка. Из них сложится букет."],
+    ["Букет для тебя", "Выбери три цветка, а я соберу для тебя букет."],
     ["Почта под яблоней", "Найдите конверт со знаком сердца."],
     ["Дары моря", "Загляните под ракушки. Соберите три пары одинаковых находок."],
     ["Попутный ветер", "Ведите кораблик по волнам или касайтесь огоньков на воде."],
@@ -30,7 +30,10 @@ const Activities = (() => {
     const events = new AbortController();
     const root = document.createElement("section");
     const run = (current = { events, root, previous: document.activeElement });
-    const [title, description] = titles[id];
+    const tea = id === 0 && Tea.husband(data);
+    const [title, description] = tea
+      ? ["Чай на двоих", "Я заварила чай. Что добавить в твою чашку?"]
+      : titles[id];
     root.className = "activity task" + id;
     root.setAttribute("aria-label", title);
     root.innerHTML =
@@ -131,7 +134,7 @@ const Activities = (() => {
       }
     }
     if ([2, 3, 7].includes(id)) landscape(root, id);
-    games[id]({ root, stage, add, hint, done, later, burst, events });
+    (tea ? Tea.game : games[id])({ root, stage, add, hint, done, later, burst, events });
   }
   // Wide scenery continues the horizon painted in the original locations.
   function landscape(root, id) {
@@ -301,7 +304,7 @@ const Activities = (() => {
         stems.forEach((s) => {
           if (!s.disabled) s.hidden = true;
         });
-        hint("Перевяжите букет лентой.");
+        hint("Осталось завязать ленту.");
         wrap.classList.add("full");
         const tie = add("Перевязать букет", 50, 71, "act-action", "Перевязать лентой", (b) => {
           b.hidden = true;
@@ -404,7 +407,7 @@ const Activities = (() => {
       busy = false,
       pairs = 0;
     const treasures = [0, 3, 4, 0, 3, 4],
-      names = { 0: "Цветок", 3: "Кораблик", 4: "Листок" };
+      names = { 0: Tea.husband(data) ? "Чашка" : "Цветок", 3: "Кораблик", 4: "Листок" };
     for (let i = 5; i > 0; i--) {
       const k = Math.floor(Math.random() * (i + 1));
       [treasures[k], treasures[i]] = [treasures[i], treasures[k]];
@@ -412,7 +415,7 @@ const Activities = (() => {
     treasures.forEach((v, i) => {
       const x = 19 + (i % 3) * 31,
         y = i < 3 ? 26 : 71;
-      const b = add("Ракушка " + (i + 1), x, y, "act-shell", item(2) + item(v), (b) => {
+      const b = add("Ракушка " + (i + 1), x, y, "act-shell", item(2) + Tea.token(v), (b) => {
         if (busy || first === b) return;
         b.classList.add("turned");
         b.setAttribute("aria-label", names[v]);
@@ -558,13 +561,17 @@ const Activities = (() => {
 
   function suitcase({ stage, add, hint, done, burst }) {
     const bag = add("", 50, 71, "act-case", item(5));
-    const captions = ["Цветок из весеннего сада", "Ракушка с берега", "Осенний листок"];
+    const captions = [
+      Tea.husband(data) ? "Чашка из весеннего сада" : "Цветок из весеннего сада",
+      "Ракушка с берега",
+      "Осенний листок",
+    ];
     const keepsakes = [0, 2, 4];
     let packed = 0;
     for (let i = 0; i < 3; i++) {
       const x = 18 + 32 * i,
         y = 18 + (i === 1 ? 6 : 0);
-      const b = add(captions[i], x, y, "act-token", item(keepsakes[i]), pack);
+      const b = add(captions[i], x, y, "act-token", Tea.token(keepsakes[i]), pack);
       let pointer = null,
         moved = false;
       function pack() {

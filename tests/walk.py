@@ -19,6 +19,8 @@ with sync_playwright() as pw:
     page.on("console", lambda m: errors.append(m.text[:220]) if m.type == "error" else None)
     page.set_default_timeout(25000)
     page.goto(base_url)
+    from access import purchase
+    purchase(page)
 
     def snap(name):
         if folder:
@@ -28,7 +30,11 @@ with sync_playwright() as pw:
     def tap(selector):
         page.locator(selector).first.tap()
 
+    husband = os.getenv("TO") == "husband"
+    if husband:
+        tap("[data-demo-for=husband]")
     tap("#startGame")
+    assert page.evaluate("data.to") == ("husband" if husband else "wife")
     for i in range(8):
         page.wait_for_function("!state.busy")
         if i%2 == 0:
@@ -36,7 +42,10 @@ with sync_playwright() as pw:
         tap("#go")
         page.wait_for_selector("#skip")
         snap(f"task-{i+1}")
-        if i == 0:
+        if i == 0 and husband:
+            tap(".teaBar button")
+            tap(".pour")
+        elif i == 0:
             for j in range(3):
                 page.locator(".act-flower").nth(j).tap()
             tap(".act-action")
@@ -71,6 +80,11 @@ with sync_playwright() as pw:
             page.wait_for_function("state.garden && !state.busy")
             page.wait_for_timeout(1300)
             snap(f"garden-{i//2+1}")
+            if i == 3:
+                tap("#sitSwing")
+                tap("#summerAgain")
+                tap("#ok")
+                tap("#yardBack")
             tap("#go")
         print("Completed", i+1)
     page.wait_for_selector("#panel.letter")

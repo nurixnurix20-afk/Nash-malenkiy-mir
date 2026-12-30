@@ -7,12 +7,13 @@
 <meta property="og:description" content="Четыре времени года, восемь открыток и письмо для самого близкого человека.">
 <meta property="og:image" content="https://nurixnurix20-afk.github.io/Nash-malenkiy-mir/assets/cover.webp">
 <meta property="og:type" content="website">
-<script>if (/^#(?:gift[123]|private)=/.test(location.hash)) document.documentElement.classList.add("giftLoading")</script>
+<script>if (/^#(?:gift[123]|private)=/.test(location.hash)) document.documentElement.classList.add("giftLoading");else document.documentElement.classList.add("shopClosed")</script>
 <meta name="theme-color" content="#fff7e9">
 <title>Наш маленький мир · Семья в Исламе</title>
 <meta name="description" content="Создайте игру в подарок мужу или жене. Четыре времени года, ваши фотографии, письма и голос в уютном пиксельном мире.">
-<link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="style.css?v=4">
-<link rel="stylesheet" href="activities.css?v=4.1"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="personal.css?v=4"><link rel="stylesheet" href="reply.css?v=4"><link rel="stylesheet" href="home.css?v=4"><link rel="stylesheet" href="together.css?v=4"><link rel="stylesheet" href="stars.css?v=4">
+<link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="activities.css?v=5"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="personal.css?v=5"><link rel="stylesheet" href="reply.css?v=5"><link rel="stylesheet" href="home.css?v=5"><link rel="stylesheet" href="together.css?v=5"><link rel="stylesheet" href="stars.css?v=5">
+<link rel="stylesheet" href="tea.css?v=5"><link rel="stylesheet" href="stories.css?v=5">
 </head><body>
 <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
   <symbol id="i-heart" viewBox="0 0 13 12">
@@ -72,6 +73,7 @@
 <header id="top"><div class="wrap bar">
 <a class="brand" href="#top"><span class="heart"></span>Семья в Исламе</a>
 <nav id="links"><a href="#wardrobe">Образы</a><a href="#about">Об игре</a><a href="#examples">Примеры</a><a href="#create">Как подарить</a><a href="#faq">Вопросы</a></nav>
+<button type="button" class="btn dark storeOnly" data-buy><i data-i="gift"></i>Купить · 1 490 ₽</button>
 <button class="btn dark" data-edit><i data-i="gift"></i>Создать подарок</button>
 <button id="menu" aria-label="Меню" aria-expanded="false"><i data-i="menu"></i></button>
 </div></header>
@@ -99,7 +101,9 @@
 <section class="wrap block" id="about">
 <div class="tag">Об игре</div><h2>Четыре сезона вашей истории</h2>
 <p class="intro">Пройдите вместе от цветущего сада до зимних гор. В каждой главе спрятаны два воспоминания. Из них вырастет ваш собственный мир.</p>
+<div id="demoDirection"><span>Пример подарка</span><div class="switch" role="group" aria-label="Кому адресована демоверсия"><button type="button" data-demo-for="wife">Жене</button><button type="button" data-demo-for="husband">Мужу</button></div></div>
 <div id="seasons"></div>
+<p class="storeOnly trialNote">Попробуйте весеннюю сцену бесплатно. В полной игре вас ждут ещё семь открыток, свой дом и последнее письмо.</p>
 <div class="dawnSample">
   <canvas id="dawnPicture" width="1360" height="760" role="img" aria-label="Супруги встречают утро над озером"></canvas>
   <div><h3>Просто побыть вдвоём</h3><p>После прогулки останьтесь на пирсе до заката или встретьте утро на террасе. Здесь можно гулять без заданий и слушать голос любимого человека.</p>
@@ -116,18 +120,50 @@
 <div id="sample"></div>
 </div></section>
 <section class="wrap block pair" id="create">
-<div class="boxScene"><button id="box" aria-label="Открыть подарок"><span class="box-shadow"></span><span class="surprise"><span class="heart"></span>Для тебя</span><span class="box-body"></span><span class="box-lid"><i class="bow"></i></span></button><span class="hand">Нажмите на подарок</span><button class="miniLink" id="invite" hidden>Открыть приглашение Амины</button></div>
+<div class="boxScene"><button id="box" aria-label="Открыть подарок"><span class="box-shadow"></span><span class="surprise"><span class="heart"></span>Для тебя</span><span class="box-body"></span><span class="box-lid"><i class="bow"></i></span></button><span class="hand">Нажмите на подарок</span><button class="miniLink" id="invite" hidden>Открыть приглашение</button></div>
 <div><div class="tag">Как подарить</div><h2>Соберите свою игру</h2>
 <ol><li>Введите два имени, выберите образ и повод. Восемь открыток и письмо уже будут готовы.</li><li>Посмотрите игру глазами близкого человека. По желанию добавьте голос, ласковое обращение или фразу, которую поймёте только вы двое.</li><li id="giveHow">Отправьте ссылку на игру с иллюстрациями. Для личных фото и голоса сохраните игру одним файлом.</li></ol>
+<button type="button" class="btn coral storeOnly" data-buy><i data-i="gift"></i>Купить за 1 490 ₽</button>
+<p class="storeOnly orderNote">Пробная покупка. Деньги не списываются.</p>
 <button class="btn coral" data-edit><i data-i="gift"></i>Создать подарок</button></div>
 </section>
+<div id="ownerAccess" class="wrap"></div>
 <section id="faq" class="tint"><div class="wrap block"><h2>Частые вопросы</h2>
 <details><summary>Сколько времени займёт прогулка?</summary>Зависит от того, как долго вы гуляете и читаете письма. Таймеров нет, а любую загадку можно пропустить. Если браузер разрешает локальное хранение, он запомнит, какие открытки уже открыты.</details>
 <details><summary>Обязательно добавлять восемь фотографий?</summary>Нет. Вместо снимков можно оставить рисованные открытки. Готовые подписи можно оставить или заменить своими.</details>
 <details><summary>Как открыть игру на телефоне?</summary>Для игры без вложений просто отправьте ссылку. Скачанный HTML нужно открыть именно в браузере. Некоторые мессенджеры и приложение «Файлы» на iPhone показывают только статичный просмотр. В таком случае откройте файл на компьютере или разместите его на закрытом сайте.</details>
 <details id="dataTerms"><summary>Где хранятся фотографии и голос?</summary>При создании игры материалы обрабатываются на вашем устройстве. После скачивания они находятся внутри HTML без шифрования. Передавайте подарок только тому, кому доверяете. Черновик сохраняется в этом браузере. На общем устройстве удалите его после отправки. Текстовая ссылка содержит саму историю. Любой, у кого она есть, сможет прочитать её.</details>
 </div></section>
-<footer class="wrap bar"><a class="brand" href="#top"><span class="heart"></span>Семья в Исламе</a><a href="#top">Наверх ↑</a></footer>
+<footer class="wrap bar"><a class="brand" href="#top"><span class="heart"></span>Семья в Исламе</a><button type="button" id="resetPurchase" hidden>Сбросить демо-покупку</button><a href="#top">Наверх ↑</a></footer>
+<dialog id="purchase" aria-labelledby="orderTitle">
+  <button type="button" class="glass" id="closeOrder" aria-label="Закрыть"><i data-i="close"></i></button>
+  <div id="orderArt"><img alt="" id="orderImage"></div>
+  <div class="orderBody">
+    <div class="tag" id="orderTag"></div>
+    <h2 tabindex="-1" id="orderTitle"></h2>
+    <div id="trialChoice" hidden>
+      <p>Загляните в весенний сад и откройте первую открытку. Это займёт около минуты.</p>
+      <div class="trialPaths">
+        <button data-trial="wife"><canvas width="336" height="225"></canvas><b>Жене</b><span>Букет для Амины</span></button>
+        <button data-trial="husband"><canvas width="336" height="225"></canvas><b>Мужу</b><span>Чай для Юсуфа</span></button>
+      </div>
+    </div>
+    <div id="orderOffer" hidden>
+      <p id="offerText"></p>
+      <ul><li><i data-i="heart"></i>Ваши имена, образы и личные слова</li>
+      <li><i data-i="book"></i>4 сезона, 8 открыток и письмо</li>
+      <li><i data-i="home"></i>Сад, домик и вечера вдвоём</li></ul>
+      <button type="button" class="btn coral" id="mockBuy"><i data-i="gift"></i>Купить за 1 490 ₽</button>
+      <p class="orderNote">Это демо-покупка. Карта не нужна, списаний нет.</p>
+      <button type="button" class="miniLink" id="retryTrial">Попробовать бесплатно</button>
+    </div>
+    <div id="orderThanks" hidden>
+      <p>Теперь можно собрать свою историю и пройти всю игру. Деньги не списывались.</p>
+      <button type="button" class="btn coral" id="createNow">Создать подарок</button>
+      <p id="purchaseScope" class="orderNote"></p>
+    </div>
+  </div>
+</dialog>
 <dialog id="editor" aria-label="Создать подарок">
 <form id="form" novalidate>
 <div class="row"><strong class="tag" id="progressLabel">Шаг 1 из 4</strong><button class="round" type="button" aria-label="Закрыть" id="edClose"><i data-i="close"></i></button></div>
@@ -211,7 +247,7 @@
       <label class="personalGesture"><input id="gentle" type="checkbox">
         <span>Сдержанные жесты<small>Без объятий. Пара гуляет рядом.</small></span>
       </label>
-      <label>Что вы цените в любимом человеке <small>Весной, с букетом</small>
+      <label>Что вы цените в любимом человеке <small>В весенней сцене</small>
         <textarea id="quality" maxlength="220" rows="2" placeholder="Люблю, как ты смеёшься, когда…"></textarea>
       </label>
       <label>За что хотите поблагодарить <small>Осенью, на прогулке</small>
@@ -316,6 +352,12 @@
 </div>
 <div id="objective" aria-live="polite"></div><div id="targets"></div>
 <div id="controls"><button id="left" class="glass" aria-label="Идти влево"><i data-i="back"></i></button><button id="go" class="btn"></button><button id="right" class="glass" aria-label="Идти вправо"><i data-i="arrow"></i></button></div>
+<button id="sitSwing" class="doorLink" type="button" aria-label="Сесть вдвоём на качели" hidden>Качели</button>
+<section id="yardView" aria-label="Вдвоём на качелях" hidden>
+<button type="button" class="glass" id="yardBack"><i data-i="back"></i>В сад</button>
+<button type="button" class="glass" data-sound aria-label="Звуки природы"></button>
+<button type="button" class="btn" id="summerAgain"><i data-i="book"></i>Вспомнить лето</button>
+</section>
 <button id="hiddenStar" aria-label="Загадать желание" hidden></button><div id="surpriseText" role="status" hidden></div><button type="button" class="doorLink" id="openHome" hidden><i data-i="home"></i>В дом</button>
 <button type="button" id="openStars" aria-label="Собрать наше созвездие" hidden><i data-i="sky"></i>Созвездие</button>
 <section id="quietUI" aria-label="Просто побыть вдвоём" hidden>
@@ -361,5 +403,5 @@
 <div id="fade"></div>
 </section>
 <dialog id="panel"></dialog>
-<script src="story.js"></script><script src="base.js"></script><script src="sound.js?v=4"></script><script src="couple.js?v=4.1"></script><script src="journey.js?v=4"></script><script src="activities.js?v=4.1"></script><script src="reply.js?v=4"></script><script src="director.js?v=4"></script><script src="hearth.js?v=4"></script><script src="nature.js?v=4"></script><script src="stars.js?v=4"></script><script src="together.js?v=4"></script><script src="game.js?v=4.1"></script><script src="keepsake.js?v=4"></script><script src="letters.js"></script><script src="vault.js"></script><script src="site.js?v=4.1"></script>
-<script src="wardrobe.js?v=4"></script><script src="editor.js?v=4"></script><script src="sharing.js?v=4"></script></body></html>
+<script src="story.js"></script><script src="base.js"></script><script src="sound.js?v=5"></script><script src="couple.js?v=5"></script><script src="journey.js?v=5"></script><script src="activities.js?v=5"></script><script src="reply.js?v=5"></script><script src="director.js?v=5"></script><script src="hearth.js?v=5"></script><script src="nature.js?v=5"></script><script src="stars.js?v=5"></script><script src="together.js?v=5"></script><script src="tea.js?v=5"></script><script src="garden.js?v=5"></script><script src="yard.js?v=5"></script><script src="game.js?v=5"></script><script src="keepsake.js?v=5"></script><script src="letters.js?v=5"></script><script src="vault.js"></script><script src="site.js?v=5"></script>
+<script src="wardrobe.js?v=5"></script><script src="editor.js?v=5"></script><script src="sharing.js?v=5"></script><script src="storefront.js?v=5"></script></body></html>

@@ -13,6 +13,16 @@ const Moments = (() => {
   let spots = [],
     reaction = 0;
   function mood(text, chapter) {
+    if (chapter === 0 && Tea.husband(text))
+      return [
+        "Чай на двоих",
+        "За твоё внимание",
+        "Утро вдвоём",
+        "Чай без повода",
+        "Так скучаю",
+        "С чего начать?",
+        "Для моего мужа",
+      ][Math.min(6, text.theme || 0)];
     return wishes[text.theme || 0]?.[chapter] || places[chapter];
   }
   function begin() {
@@ -28,7 +38,8 @@ const Moments = (() => {
       .filter((p) => state.opened.has(p.i) && Math.hypot(x - p.x, y - p.y) < p.r)
       .sort((a, b) => Math.hypot(x - a.x, y - a.y) - Math.hypot(x - b.x, y - b.y))[0];
     if (!nearest) return false;
-    memory(nearest.i, true);
+    if (nearest.i === 3) Yard.open();
+    else memory(nearest.i, true);
     return true;
   }
   function constellations(c, s, w, h, t) {
@@ -111,7 +122,7 @@ const Moments = (() => {
             [0.12, 0.47],
             [0.16, 0.65],
             [0.38, 0.88],
-            [0.29, 0.5],
+            [0.23, 0.555],
             [0.7, 0.58],
             [0.945, 0.61],
             [0.64, 0.52],
@@ -121,7 +132,7 @@ const Moments = (() => {
             [0.143, 0.366],
             [0.176, 0.625],
             [0.477, 0.926],
-            [0.28, 0.435],
+            [0.195, 0.5],
             [0.889, 0.607],
             [0.673, 0.605],
             [0.833, 0.461],
@@ -139,18 +150,33 @@ const Moments = (() => {
     c.drawImage(scene, 0, 0, w, h);
     if (n < 8) {
       for (let id = 0; id < n; id++) {
+        if (id === 3) {
+          Garden.swing(c, { W: w, H: h }, 0, 1, null, s.garden);
+          continue;
+        }
         const [u, v, f] = gardenObjects[id];
         drawItem(c, id + 8, u * w, (v - f * 0.43) * h, h * f);
       }
     } else garland(c, w, h, 0, s, false);
     constellations(c, s, w, h, 0);
     if (s.cat !== false) Companion.draw(c, w * 0.317, h * 0.794, h * 0.345, 0, false, 1);
-    Couple.together(c, w * 0.48, h * 0.794, h * 0.345, s.look, 0, false, 1, 1, {
-      scene: n === 8 ? 5 : 4,
-      pose: n >= 2 ? "sit" : "idle",
-      gesture: n === 8 && !s.gentle ? "lean" : "",
-      progress: 1,
-    });
+    Couple.together(
+      c,
+      w * (n === 8 ? 0.48 : 0.53),
+      h * 0.794,
+      h * (n === 8 ? 0.345 : 0.247),
+      s.look,
+      0,
+      false,
+      1,
+      1,
+      {
+        scene: n === 8 ? 5 : 4,
+        pose: n === 8 ? "sit" : "idle",
+        gesture: n === 8 && !s.gentle ? "lean" : "",
+        progress: 1,
+      },
+    );
     const tint = c.createLinearGradient(0, 0, 0, h * 0.437);
     tint.addColorStop(0, "#151029a8");
     tint.addColorStop(1, "#15102900");

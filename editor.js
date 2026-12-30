@@ -4,7 +4,8 @@ let db,
   saveTimer,
   capture,
   revision = 0;
-let mediaBusy = false;
+let mediaBusy = false,
+  restoredDraft = false;
 let pendingDelete = false;
 const mediaControls =
   "#gallery button,#detailMode,#keep,#newLetter,#illustrations button,#another,#undoNote,#personalPanel button,#personalPanel [type=file],#recordFinal,#finalVoice,#eraseFinal,#toCards,#toLooks,#publishPrivate,#visitHome,#showHouse,#steps button,#restoreCard,#prevStep,#nextStep,#slots button,#nextSlot,#voice,#photo,#test,#save,#makeLink,#resetDraft,#clearMedia,#eraseVoice";
@@ -65,9 +66,11 @@ function initDraft() {
           read.result.memories.some((m) => !m || typeof m.title !== "string" || typeof m.caption !== "string")
         )
           return storageError();
+        restoredDraft = true;
         Object.assign(draft, read.result);
         if (!Number.isInteger(draft.theme) || draft.theme < 0 || draft.theme >= Letters.labels.length)
           draft.theme = 0;
+        Letters.restore(draft);
         draft.look = Couple.valid(draft.look) ? Couple.upgrade(draft.look) : Couple.initial();
         stepIndex = Number.isInteger(draft.step) && draft.step >= 0 && draft.step < 4 ? draft.step : 0;
         $("resumeDraft").hidden = !draft.husband || !draft.wife;
@@ -113,6 +116,7 @@ $("resetDraft").onclick = () => {
   saveTimer = null;
   invalidateLink();
   pendingDelete = true;
+  restoredDraft = false;
   Object.assign(draft, freshGift());
   savedLetter = null;
   $("newLetter").textContent = "Подобрать другой текст";

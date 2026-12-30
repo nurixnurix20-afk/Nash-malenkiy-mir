@@ -12,6 +12,7 @@ const Hearth = (() => {
     [0.825, 0.266, "Фонарь"],
     [0.811, 0.566, "Ключ"],
   ];
+  const objectAt = (i) => (i === 0 && Tea.husband(data) ? [0.192, 0.299, "Чашка чая"] : objects[i]);
   const labels = ["У огня", "У окна", "За чаем"];
   const sections = [0.155, 0.504, 0.839];
   let room = null,
@@ -51,7 +52,8 @@ const Hearth = (() => {
     $("roomSpots").replaceChildren();
     layout = null;
     $("zones").hidden = true;
-    objects.forEach(([, , name], i) => {
+    objects.forEach((_, i) => {
+      const name = objectAt(i)[2];
       const b = document.createElement("button");
       b.hidden = true;
       b.className = "treasure";
@@ -193,6 +195,11 @@ const Hearth = (() => {
     flurries(c, t);
     blossoms(c);
     c.restore();
+    if (Tea.husband(data) && Tea.image.naturalWidth) {
+      const [u, v] = objectAt(0),
+        d = H * 0.078;
+      c.drawImage(Tea.image, u * W - d / 2, v * H - d / 2, d, d);
+    }
     for (const i of [1, 2, 3, 4, 7]) {
       const [a, b] = objects[i],
         s = [0, 0.078, 0.073, 0.087, 0.085, 0, 0, 0.073][i] * H;
@@ -221,7 +228,7 @@ const Hearth = (() => {
     ribbon.hidden = !data.dua || mid < 0.24 || mid > 0.76;
     if (!ribbon.hidden) ribbon.style.left = mid * 100 + "%";
     for (const b of $("roomSpots").children) {
-      const [a, v] = objects[+b.dataset.memory];
+      const [a, v] = objectAt(+b.dataset.memory);
       const x = (W * a - offset) / w,
         y = (H * v + top) / h;
       b.hidden = x < 0.042 || x > 0.958;
@@ -273,9 +280,9 @@ const Hearth = (() => {
           ),
         data.introAudio,
       ],
-      [0, "Весенний букет", () => reprise(0)],
+      [0, Tea.husband(data) ? "Весенний чай" : "Весенний букет", () => reprise(0)],
       [3, "Закат у моря", () => reprise(1), data.middleAudio],
-      [4, "Под одним зонтом", () => reprise(2)],
+      [4, Tea.husband(data) && data.seasonal !== false ? "Тёплый шарф" : "Под одним зонтом", () => reprise(2)],
       [6, "Тёплые ладони", () => reprise(3)],
       ...(data.dua ? [[8, "Моя дуа за тебя", () => note("Моя дуа за тебя", data.dua)]] : []),
       [15, "Письмо для тебя", () => finalLetter(), data.finalAudio],
@@ -288,7 +295,7 @@ const Hearth = (() => {
           .map(
             ([i, title, , voice]) =>
               '<button type="button">' +
-              item(i) +
+              Tea.token(i) +
               "<span>" +
               title +
               "</span>" +

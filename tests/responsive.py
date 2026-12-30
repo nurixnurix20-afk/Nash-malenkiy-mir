@@ -33,6 +33,8 @@ def screen(browser, w, h):
             page.screenshot(path=str(folder / f"{w}-{name}.png"))
 
     page.goto(base_url)
+    from access import purchase
+    purchase(page)
     page.evaluate("document.fonts.ready")
     verify("cover")
     start = time.monotonic()
@@ -66,7 +68,8 @@ def screen(browser, w, h):
     verify("walk")
     page.click("#go")
     page.wait_for_selector("#skip")
-    verify("bouquet")
+    assert page.is_visible(".teaTime")
+    verify("tea")
     page.click("#skip")
     page.wait_for_selector("#ok")
     assert page.locator("#panel .post small").count()==0

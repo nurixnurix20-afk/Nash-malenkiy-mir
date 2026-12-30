@@ -38,6 +38,8 @@ def exercise(browser, w, h):
         assert p.evaluate("!$('quietUI').scrollWidth || $('quietUI').scrollWidth<=innerWidth+2")
 
     p.goto(url)
+    from access import purchase
+    purchase(p)
     p.evaluate("localStorage.setItem('semya.mir.demo','[0,1]')")
     p.locator('.dawnSample').scroll_into_view_if_needed()
     p.wait_for_function("document.fonts.ready")

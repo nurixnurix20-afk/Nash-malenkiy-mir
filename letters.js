@@ -141,28 +141,95 @@ const Letters = (() => {
       .replaceAll("первым{ой}", female ? "первой" : "первым")
       .replaceAll("перенёс{ла}", female ? "перенесла" : "перенёс");
   }
-  function build(d) {
-    const [label, opening, letter, notes] = sets[d.theme] || sets[0];
-    const signature = d.to === "wife" ? "Твой " + d.husband : "Твоя " + d.wife;
-    return {
-      label,
-      intro: text(opening, d.to),
-      letter: text(letter, d.to) + "\n\n" + signature.trim(),
-      memories: notes.map((line, i) => card(line, d.to, i)),
-    };
-  }
+  // Only migrate exact matches to our own templates. Personal edits, media and dates stay put.
+  const mornings = [
+    "Наш чай|Мне хочется налить тебе чай, сесть рядом и спросить, как ты. А потом дослушать до конца, не отвлекаясь на телефон.",
+    "Я замечаю|Спасибо за мелочи, которые ты делаешь для меня каждый день. Сегодня чай за мной. Давай посидим ещё немного.",
+    "За одним столом|Мне дорого само это слово — «мы». Хочу, чтобы нам и через много лет хотелось подольше посидеть за чаем вдвоём.",
+    "Чай без повода|Я поставила для тебя чашку. Можешь выбрать, о чём поболтаем. А можешь просто придвинуться поближе.",
+    "Рядом|Сейчас бы услышать из соседней комнаты твоё «И мне налей». Очень по тебе скучаю.",
+    "С чего начать?|Если бы ты писал книгу о нас, каким было бы самое первое предложение? Я бы села рядом с чашкой чая и заглядывала через плечо.",
+    "Для моего мужа|Сегодня я хочу позаботиться о тебе. Ты пока присядь, а я принесу нам чай.",
+  ];
+  const themeOf = (d) => (d.theme >= 6 ? (d.to === "wife" ? 7 : 6) : d.theme || 0);
   function card(line, to, i) {
     const [title, caption] = text(line, to).split("|");
     return { title, caption, card: [0, 1, 2, 3, 4, 8, 6, 7][i], date: "" };
   }
-  function another(d, i) {
-    const choices = [
-      extra[i],
-      ...sets.filter((_, k) => k < 6 && k !== d.theme).map((s) => s[3][i]),
-      sets[d.theme][3][i],
-    ];
-    const index = choices.findIndex((l) => card(l, d.to, i).caption === d.memories[i].caption);
-    return card(choices[(index + 1) % choices.length], d.to, i);
+  function note(index, to, i) {
+    if (i === 0 && to === "husband") return card(mornings[index] || mornings[0], to, i);
+    return card(sets[index][3][i], to, i);
   }
-  return { build, another, labels: sets.map((s) => s[0]) };
+  const signature = (d) => (d.to === "wife" ? "Твой " + d.husband : "Твоя " + d.wife).trim();
+  function build(d) {
+    const theme = themeOf(d),
+      [label, opening, letter, notes] = sets[theme];
+    return {
+      label,
+      intro: text(opening, d.to),
+      letter: text(letter, d.to) + "\n\n" + signature(d),
+      memories: notes.map((_, i) => note(theme, d.to, i)),
+    };
+  }
+  function alternateLetter(d) {
+    return (
+      d[d.to] +
+      ", мне хочется, чтобы ты иногда возвращал" +
+      (d.to === "wife" ? "ась" : "ся") +
+      " сюда. Особенно в те дни, когда у нас мало времени друг на друга.\n\nВот наша скамейка. Садись поближе. Расскажи, как прошёл твой день, а я пока побуду рядом и послушаю.\n\n" +
+      signature(d)
+    );
+  }
+  function another(d, i) {
+    const theme = themeOf(d);
+    const choices = [
+      card(extra[i], d.to, i),
+      ...[0, 1, 2, 3, 4, 5].filter((k) => k !== theme).map((k) => note(k, d.to, i)),
+      note(theme, d.to, i),
+    ];
+    const j = choices.findIndex((a) => a.caption === d.memories[i].caption);
+    return choices[(j + 1) % choices.length];
+  }
+  function update(d, change, saved, undo = new Map()) {
+    const old = { ...d },
+      before = build(old);
+    Object.assign(d, change);
+    d.theme = themeOf(d);
+    const next = build(d);
+    const fixLetter = (v) =>
+      !v?.trim() || v === before.letter ? next.letter : v === alternateLetter(old) ? alternateLetter(d) : v;
+    d.letter = fixLetter(d.letter);
+    if (!d.intro?.trim() || d.intro === before.intro) d.intro = next.intro;
+    function revise(m, i) {
+      const convert = (a, b) => {
+        for (const key of ["caption", "title"]) if (m[key] === a[key]) m[key] = b[key];
+      };
+      const primary = before.memories[i],
+        legacy = card(sets[themeOf(old)][3][i], old.to, i);
+      if (m.caption === primary.caption || m.caption === legacy.caption) {
+        convert(m.caption === primary.caption ? primary : legacy, next.memories[i]);
+        return;
+      }
+      const variants = [-1, 0, 1, 2, 3, 4, 5, themeOf(old)];
+      for (const k of variants) {
+        const original = card(k < 0 ? extra[i] : sets[k][3][i], old.to, i);
+        const a = k < 0 ? original : note(k, old.to, i);
+        if (m.caption !== a.caption && m.caption !== original.caption) continue;
+        convert(
+          m.caption === a.caption ? a : original,
+          k < 0 ? card(extra[i], d.to, i) : note(k >= 6 ? themeOf(d) : k, d.to, i),
+        );
+        return;
+      }
+      // Independently edited captions must not pin an obsolete preset title.
+      if (m.title === primary.title || m.title === legacy.title) m.title = next.memories[i].title;
+    }
+    d.memories.forEach(revise);
+    undo.forEach(revise);
+    return saved ? fixLetter(saved) : saved;
+  }
+  function restore(d) {
+    update(d, {});
+  }
+  return { build, another, update, restore, alternateLetter, labels: sets.map((s) => s[0]) };
 })();

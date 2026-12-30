@@ -41,6 +41,8 @@ with sync_playwright() as pw:
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: errors.append(m.text[:210]) if m.type == "error" else None)
     page.goto("http://127.0.0.1:8113/")
+    from access import purchase
+    purchase(page)
     page.evaluate("localStorage.setItem('semya.mir.demo','[0,1,2,3,4,5,6,7]')")
     page.tap("#starsTour")
     page.tap("#skyAuto")

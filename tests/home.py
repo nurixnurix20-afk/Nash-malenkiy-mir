@@ -26,6 +26,8 @@ def check(browser, w, h):
     def tap(sel, n=0):
         p.locator(sel).nth(n).tap()
     p.goto("http://127.0.0.1:8113/")
+    from access import purchase
+    purchase(p)
     p.evaluate("localStorage.setItem('semya.mir.demo','[0,1,2,3,4,5,6,7]')")
     tap("#startGame")
     p.wait_for_function("state.garden && !state.busy")

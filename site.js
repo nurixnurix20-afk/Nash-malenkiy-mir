@@ -140,18 +140,9 @@ const storyFields = { headline: "title", day: "date", caption: "caption" };
 const personal = ["husband", "wife", "intro", "letter", "future", "homeName", ...Object.keys(personalLimits)];
 const noteUndo = new Map();
 function setCopy(update) {
-  const before = Letters.build(draft);
-  Object.assign(draft, update);
-  if (draft.theme >= 6) draft.theme = draft.to === "wife" ? 7 : 6;
-  const after = Letters.build(draft);
-  for (const key of ["intro", "letter"])
-    if (!draft[key].trim() || draft[key] === before[key]) {
-      draft[key] = $(key).value = after[key];
-    }
-  draft.memories.forEach((m, i) => {
-    for (const key of ["caption", "title"])
-      if (m[key] === before.memories[i][key]) m[key] = after.memories[i][key];
-  });
+  savedLetter = Letters.update(draft, update, savedLetter, noteUndo);
+  for (const key of ["intro", "letter"]) $(key).value = draft[key];
+  $$("#slots button").forEach((b, i) => (b.innerHTML = Tea.token(i, draft)));
   syncSummary();
   selectSlot(slot);
 }
@@ -306,7 +297,7 @@ function prepare() {
         " " +
         ((i % 2) + 1) +
         '">' +
-        item(i) +
+        Tea.token(i, draft) +
         "</button>",
     )
     .join("");
@@ -385,14 +376,7 @@ let savedLetter;
 $("newLetter").onclick = () => {
   if (!savedLetter) {
     savedLetter = draft.letter;
-    const name = draft[draft.to];
-    const sign = draft.to === "wife" ? "Твой " + draft.husband : "Твоя " + draft.wife;
-    draft.letter =
-      name +
-      ", мне хочется, чтобы ты иногда возвращал" +
-      (draft.to === "wife" ? "ась" : "ся") +
-      " сюда. Особенно в те дни, когда у нас мало времени друг на друга.\n\nВот наша скамейка. Садись поближе. Расскажи, как прошёл твой день, а я пока побуду рядом и послушаю.\n\n" +
-      sign;
+    draft.letter = Letters.alternateLetter(draft);
     $("newLetter").textContent = "Вернуть мой текст";
   } else {
     draft.letter = savedLetter;
@@ -530,7 +514,7 @@ async function exportGift() {
   if (!window.template)
     await new Promise((ok, no) => {
       const s = document.createElement("script");
-      s.src = "gift-template.js?v=4.1";
+      s.src = "gift-template.js?v=5";
       s.onload = ok;
       s.onerror = no;
       document.body.append(s);

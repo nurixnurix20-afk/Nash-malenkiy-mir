@@ -20,6 +20,8 @@ def visit(browser, w, h):
     p.on("pageerror", lambda e: errors.append(str(e)))
     p.on("console", lambda m: errors.append(m.text[:210]) if m.type == "error" else None)
     p.goto("http://127.0.0.1:8113/")
+    from access import purchase
+    purchase(p)
     p.evaluate("localStorage.setItem('semya.mir.demo','[0,1,2,3,4,5]')")
     p.tap("#startGame")
     p.wait_for_function("!state.busy && state.chapter===3 && worldLoad.hidden")

@@ -30,6 +30,8 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as work:
             page.wait_for_timeout(120)
     t = tab()
     t.goto(host)
+    from access import purchase
+    purchase(t)
     assert t.evaluate("Vault.enabled")
     print("Private server detected")
     t.click("#lookNext")
