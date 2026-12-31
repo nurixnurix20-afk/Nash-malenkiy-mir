@@ -514,7 +514,7 @@ async function exportGift() {
   if (!window.template)
     await new Promise((ok, no) => {
       const s = document.createElement("script");
-      s.src = "gift-template.js?v=5";
+      s.src = "gift-template.js?v=6";
       s.onload = ok;
       s.onerror = no;
       document.body.append(s);

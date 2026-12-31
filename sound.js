@@ -33,6 +33,39 @@ const Soundscape = (() => {
     return node;
   }
 
+  const preference = "semya.mir.muted";
+  let muted = false, native = null, attempt = 0;
+  try { muted = localStorage.getItem(preference) === "yes"; } catch {}
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  function session(type) {
+    try {
+      if (!navigator.audioSession) return false;
+      if (navigator.audioSession.type !== type) navigator.audioSession.type = type;
+      return navigator.audioSession.type === type;
+    } catch { return false; }
+  }
+  // Old iOS versions use the media player for ambience so the ringer
+  // switch does not silence it. Pause under speech when volume is fixed.
+  function media(index) {
+    if (!native) {
+      native = new Audio();
+      native.loop = true;
+    }
+    const id = ++attempt;
+    if (!audible() || duck < 0.3) {
+      native.pause();
+      return;
+    }
+    const src = asset(Math.min(index, 3) + ".mp3");
+    if (native.getAttribute("src") !== src) native.src = src;
+    try { native.volume = levels[index] * duck; } catch {}
+    if (native.paused) native.play().catch(() => {
+      if (attempt !== id) return;
+      sound = false;
+      update();
+    });
+  }
   function initialize() {
     const Engine = window.AudioContext || window.webkitAudioContext;
     if (!Engine) return false;
@@ -53,6 +86,7 @@ const Soundscape = (() => {
 
   function volume(level) {
     duck = Math.min(1, Math.max(0, level));
+    if (native) media(desired);
     if (!context) return;
     ramp(bed.gain, duck, duck < 0.3 ? 0.042 : 0.24);
     ramp(foley.gain, duck < 0.3 ? 0.14 : 0.76, 0.08);
@@ -132,6 +166,7 @@ const Soundscape = (() => {
       if (request === loading) {
         retire(current);
         current = null;
+        media(desired);
       }
     } finally {
       if (request === loading) loading = null;
@@ -233,6 +268,13 @@ const Soundscape = (() => {
         (b.classList.contains("audio") ? "<span>Звук " + (sound ? "вкл." : "выкл.") + "</span>" : "");
       b.setAttribute("aria-pressed", String(sound));
     }
+    const index = !state.active ? 0 :
+      (Director.chapter ?? Quiet.track ?? (state.room ? 5 : state.garden ? 4 : state.chapter));
+    if (ios && (context || native)) session(audible() ? "playback" : "auto");
+    if (native) {
+      desired = index;
+      media(index);
+    }
     if (!context) return;
     clearTimeout(suspendTimer);
     hearth();
@@ -249,18 +291,34 @@ const Soundscape = (() => {
     }
     if (context.state !== "running") context.resume().catch(() => {});
     ramp(output.gain, 1, 0.085);
-    change(
-      !state.active
-        ? 0
-        : (Director.chapter ?? Quiet.track ?? (state.room ? 5 : state.garden ? 4 : state.chapter)),
-    );
+    if (!native) change(index);
   }
 
-  document.addEventListener("click", (e) => {
-    if (!e.target.closest("[data-sound]")) return;
-    sound = !sound && initialize();
+  function enable() {
+    const playback = ios && session("playback");
+    if (!initialize() || (ios && !playback)) native ??= new Audio();
+    sound = true;
     update();
-  });
+  }
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("[data-sound]")) {
+      muted = sound;
+      try { localStorage.setItem(preference, muted ? "yes" : "no"); } catch {}
+      if (!sound) enable();
+      else {
+        sound = false;
+        update();
+      }
+      return;
+    }
+    if (muted || !e.isTrusted) return;
+    if (sound) {
+      if (audible() && (context?.state === "interrupted" || context?.state === "suspended" || native?.paused)) update();
+      return;
+    }
+    const play = e.target.closest("[data-trial],#openSeal,#intoGame,#tour,.season,#roomTour,#quietTour,#starsTour,#startGame");
+    if (play && (!window.Shop?.locked || play.matches("[data-trial]"))) enable();
+  }, true);
   document.addEventListener(
     "play",
     (e) => {
